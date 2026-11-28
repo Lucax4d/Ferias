@@ -1,13 +1,14 @@
 from django import forms
 
-from .models import Producto, Puesto
+from .models import Producto, Puesto, Resena
 from .permisos import puestos_gestionables
 
 
 class PuestoForm(forms.ModelForm):
     class Meta:
         model = Puesto
-        fields = ('vendedor', 'ubicacion', 'nombre', 'numero')
+        # El número del puesto lo asigna el sistema, no se ingresa a mano
+        fields = ('vendedor', 'ubicacion', 'nombre')
 
     def __init__(self, *args, es_admin=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -23,3 +24,10 @@ class ProductoForm(forms.ModelForm):
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['puesto'].queryset = puestos_gestionables(user)
+
+
+class ResenaForm(forms.ModelForm):
+    class Meta:
+        model = Resena
+        fields = ('calificacion', 'comentario')
+        widgets = {'comentario': forms.Textarea(attrs={'rows': 3})}
