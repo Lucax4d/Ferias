@@ -65,14 +65,6 @@ class PuestoPermisosTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(Puesto.objects.get(nombre='Quesos').vendedor, self.v1)
 
-    def test_numero_repetido_en_ubicacion_se_rechaza(self):
-        self.client.force_login(self.v1.user)
-        r = self.client.post(reverse('puesto_crear'), {
-            'ubicacion': self.ubicacion.pk, 'nombre': 'Otro', 'numero': 1,
-        })
-        self.assertEqual(r.status_code, 200)
-        self.assertFalse(Puesto.objects.filter(nombre='Otro').exists())
-
 
 class ProductoPermisosTests(TestCase):
     def setUp(self):

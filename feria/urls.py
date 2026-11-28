@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import ubicaciones, views
+from . import resenas, ubicaciones, views
 
 urlpatterns = [
     path('', views.inicio, name='inicio'),
@@ -14,6 +14,9 @@ urlpatterns = [
     path('productos/<int:pk>/', views.producto_detalle, name='producto_detalle'),
     path('productos/<int:pk>/editar/', views.producto_editar, name='producto_editar'),
     path('productos/<int:pk>/eliminar/', views.producto_eliminar, name='producto_eliminar'),
+    path('vendedores/<int:pk>/', resenas.vendedor_detalle, name='vendedor_detalle'),
+    path('vendedores/<int:pk>/resenas/nueva/', resenas.resena_crear, name='resena_crear'),
+    path('resenas/<int:pk>/eliminar/', resenas.resena_eliminar, name='resena_eliminar'),
     path('ubicaciones/', ubicaciones.ubicacion_lista, name='ubicacion_lista'),
     path('ubicaciones/nueva/', ubicaciones.ubicacion_crear, name='ubicacion_crear'),
     path('ubicaciones/<int:pk>/editar/', ubicaciones.ubicacion_editar, name='ubicacion_editar'),
