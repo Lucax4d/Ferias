@@ -106,7 +106,7 @@ def orden_detalle(request, pk):
     orden = get_object_or_404(_ordenes_visibles(request.user), pk=pk)
     return render(request, 'carrito/orden_detalle.html', {
         'orden': orden,
-        'detalles': orden.detalles.all(),
+        'detalles': orden.detalles.select_related('producto__puesto__vendedor'),
     })
 
 

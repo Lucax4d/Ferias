@@ -15,7 +15,7 @@
       </div>
       <div class="col-md-8 d-flex flex-column">
         <h2>{{ producto.nombre }}</h2>
-        <p class="text-muted mb-1">Vendido por {{ producto.puesto.vendedor.nombre_comercial }} (puesto {{ producto.puesto.nombre }}, N° {{ producto.puesto.numero }})</p>
+        <p class="text-muted mb-1">Vendido por <a href="{% url 'vendedor_detalle' producto.puesto.vendedor.pk %}">{{ producto.puesto.vendedor.nombre_comercial }}</a> (puesto {{ producto.puesto.nombre }}, N° {{ producto.puesto.numero }})</p>
         <p class="mb-2"><i class="bi bi-geo-alt"></i> {{ producto.puesto.ubicacion.nombre }}, {{ producto.puesto.ubicacion.direccion }}</p>
         <hr>
         <p class="fs-4 fw-bold mb-1">${{ producto.precio }}</p>
