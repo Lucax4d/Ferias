@@ -7,7 +7,7 @@
   {% endif %}
   <div class="card-body d-flex flex-column">
     <h5 class="card-title">{{ producto.nombre }}</h5>
-    <p class="mb-1"><i class="bi bi-shop"></i> {{ producto.puesto.nombre }} ({{ producto.puesto.vendedor.nombre_comercial }})</p>
+    <p class="mb-1"><i class="bi bi-shop"></i> {{ producto.puesto.nombre }} (<a href="{% url 'vendedor_detalle' producto.puesto.vendedor.pk %}">{{ producto.puesto.vendedor.nombre_comercial }}</a>)</p>
     <p class="mb-1"><i class="bi bi-geo-alt"></i> {{ producto.puesto.ubicacion.nombre }}</p>
     <p class="fw-bold mb-3">${{ producto.precio }}</p>
     <div class="mt-auto">
