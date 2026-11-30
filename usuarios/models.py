@@ -14,6 +14,7 @@ class Perfil(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="perfil"
     )
     rol = models.CharField(max_length=10, choices=ROLES, default=GENERAL)
+    foto = models.ImageField(upload_to='perfiles', blank=True, null=True)
 
     def __str__(self):
         return f"{self.user.username} ({self.get_rol_display()})"

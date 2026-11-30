@@ -5,7 +5,19 @@ from feria.models import Ubicacion
 
 
 class Evento(models.Model):
+    FERIA = 'feria'
+    BODEGA = 'bodega'
+    TIPOS = [
+        (FERIA, 'Feria'),
+        (BODEGA, 'Venta de bodega'),
+        ('liquidacion', 'Liquidación'),
+        ('gastronomia', 'Gastronomía'),
+        ('familiar', 'Evento familiar'),
+        ('cultural', 'Cultural y artesanía'),
+    ]
+
     nombre = models.CharField(max_length=100)
+    tipo = models.CharField(max_length=12, choices=TIPOS, default=FERIA)
     descripcion = models.TextField(blank=True)
     fecha = models.DateTimeField()
     ubicacion = models.ForeignKey(Ubicacion, on_delete=models.PROTECT, related_name='eventos')

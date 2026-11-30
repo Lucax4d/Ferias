@@ -11,4 +11,8 @@ class EventoForm(forms.ModelForm):
 
     class Meta:
         model = Evento
-        fields = ('nombre', 'descripcion', 'fecha', 'ubicacion')
+        fields = ('nombre', 'tipo', 'descripcion', 'fecha', 'ubicacion', 'imagen')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['tipo'].required = False

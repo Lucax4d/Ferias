@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block contenido %}
+<h1 class="mb-4">Mi perfil</h1>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm text-center">
+      <div class="card-body">
+        {% if perfil.foto %}
+          <img src="{{ perfil.foto.url }}" alt="Foto de {{ user.username }}" class="rounded-circle mb-3" style="width:140px;height:140px;object-fit:cover;">
+        {% else %}
+          <i class="bi bi-person-circle display-1 text-secondary"></i>
+        {% endif %}
+        <h2 class="h4 mb-1">{{ user.get_full_name|default:user.username }}</h2>
+        <p class="text-muted mb-1">@{{ user.username }}</p>
+        <span class="badge bg-success">{{ perfil.get_rol_display }}</span>
+        <p class="text-muted small mt-3 mb-0">Miembro desde {{ user.date_joined|date:"d/m/Y" }}</p>
+      </div>
+      <div class="card-footer bg-white">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'cambiar_clave' %}"><i class="bi bi-key"></i> Cambiar contraseña</a>
+      </div>
+    </div>
+    {% if vendedor %}
+      <div class="card shadow-sm mt-3">
+        <div class="card-body">
+          <h2 class="h5"><i class="bi bi-shop"></i> {{ vendedor.nombre_comercial }}</h2>
+          <p class="mb-1">Puestos: <strong>{{ total_puestos }}</strong></p>
+          <p class="mb-1">Productos: <strong>{{ total_productos }}</strong></p>
+          <p class="mb-2">Calificación: <strong>{% if promedio_resenas %}{{ promedio_resenas|floatformat:1 }} / 5{% else %}sin reseñas{% endif %}</strong></p>
+          <a class="btn btn-sm btn-outline-success" href="{% url 'vendedor_detalle' vendedor.pk %}">Ver mi página pública</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-8">
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="card text-center shadow-sm"><div class="card-body"><div class="fs-3 fw-bold">{{ total_ordenes }}</div><div class="small text-muted">Órdenes</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card text-center shadow-sm"><div class="card-body"><div class="fs-3 fw-bold">{{ ordenes_pagadas }}</div><div class="small text-muted">Pagadas</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card text-center shadow-sm"><div class="card-body"><div class="fs-3 fw-bold">${{ total_gastado }}</div><div class="small text-muted">Total gastado</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card text-center shadow-sm"><div class="card-body"><div class="fs-3 fw-bold">{{ total_resenas }}</div><div class="small text-muted">Reseñas escritas</div></div></div></div>
+    </div>
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5">Mis datos</h2>
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {{ form_usuario|crispy }}
+          {{ form_foto|crispy }}
+          <button class="btn btn-success">Guardar cambios</button>
+        </form>
+      </div>
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5">Mis próximos eventos</h2>
+        {% for a in proximos_eventos %}
+          <p class="mb-1"><i class="bi bi-calendar-event"></i> <strong>{{ a.evento.nombre }}</strong> · {{ a.evento.fecha|date:"d/m/Y H:i" }} · {{ a.evento.ubicacion.nombre }}</p>
+        {% empty %}
+          <p class="text-muted mb-2">No te has inscrito en ningún evento.</p>
+          <a class="btn btn-sm btn-outline-success" href="{% url 'evento_lista' %}">Ver eventos</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

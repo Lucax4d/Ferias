@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block titulo %}Ofertas{% endblock %}
+{% block contenido %}
+<h1 class="mb-1"><i class="bi bi-tag-fill text-danger"></i> Ofertas</h1>
+<p class="text-muted mb-4">Productos con precio rebajado de los vendedores de la feria.</p>
+<div class="d-flex flex-wrap justify-content-center">
+  {% for p in productos %}
+    {% include 'feria/_tarjeta_producto.html' with producto=p %}
+  {% empty %}
+    <p class="text-muted">Por ahora no hay ofertas.</p>
+  {% endfor %}
+</div>
+{% endblock %}

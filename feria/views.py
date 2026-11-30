@@ -1,7 +1,9 @@
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
+from eventos.models import Evento
 from usuarios.decorators import admin_o_vendedor
 from usuarios.models import Perfil
 from usuarios.roles import rol_de
@@ -11,9 +13,57 @@ from .models import Producto, Puesto, Vendedor
 from .permisos import productos_gestionables, puestos_gestionables
 
 
+def _con_relaciones(consulta):
+    return consulta.select_related('puesto__vendedor', 'puesto__ubicacion')
+
+
+def _ofertas():
+    return _con_relaciones(Producto.objects.filter(
+        activo=True, precio_oferta__isnull=False, precio_oferta__lt=F('precio')
+    ))
+
+
 def inicio(request):
-    productos = Producto.objects.filter(activo=True).select_related('puesto__vendedor', 'puesto__ubicacion')[:12]
-    return render(request, 'feria/inicio.html', {'productos': productos})
+    productos = _con_relaciones(Producto.objects.filter(activo=True))[:12]
+    eventos = (
+        Evento.objects.filter(fecha__gte=timezone.now())
+        .select_related('ubicacion')
+        .order_by('fecha')[:5]
+    )
+    return render(request, 'feria/inicio.html', {
+        'productos': productos,
+        'eventos': eventos,
+        'ofertas': _ofertas()[:4],
+    })
+
+
+def producto_catalogo(request):
+    productos = _con_relaciones(Producto.objects.filter(activo=True))
+    categoria = request.GET.get('categoria', '')
+    q = request.GET.get('q', '').strip()
+    if categoria in dict(Producto.CATEGORIAS):
+        productos = productos.filter(categoria=categoria)
+    else:
+        categoria = ''
+    if q:
+        productos = productos.filter(Q(nombre__icontains=q) | Q(descripcion__icontains=q))
+    return render(request, 'feria/producto_catalogo.html', {
+        'productos': productos,
+        'categorias': Producto.CATEGORIAS,
+        'categoria_actual': categoria,
+        'q': q,
+    })
+
+
+def ofertas(request):
+    return render(request, 'feria/producto_ofertas.html', {'productos': _ofertas()})
+
+
+def producto_detalle(request, pk):
+    producto = get_object_or_404(
+        _con_relaciones(Producto.objects.all()), pk=pk, activo=True
+    )
+    return render(request, 'feria/producto_detalle.html', {'producto': producto})
 
 
 def puesto_lista(request):
@@ -74,9 +124,9 @@ def puesto_eliminar(request, pk):
 
 def producto_lista(request):
     propios = productos_gestionables(request.user)
-    productos = Producto.objects.filter(
+    productos = _con_relaciones(Producto.objects.filter(
         Q(activo=True) | Q(pk__in=propios.values('pk'))
-    ).select_related('puesto__vendedor')
+    ))
     return render(request, 'feria/producto_lista.html', {
         'productos': productos,
         'gestionables': set(propios.values_list('pk', flat=True)),
@@ -122,19 +172,3 @@ def producto_eliminar(request, pk):
         messages.success(request, 'Producto eliminado.')
         return redirect('producto_lista')
     return render(request, 'feria/producto_confirmar_eliminar.html', {'producto': producto})
-
-
-def producto_catalogo(request):
-    productos = Producto.objects.filter(activo=True).select_related(
-        'puesto__vendedor', 'puesto__ubicacion'
-    )
-    return render(request, 'feria/producto_catalogo.html', {'productos': productos})
-
-
-def producto_detalle(request, pk):
-    producto = get_object_or_404(
-        Producto.objects.select_related('puesto__vendedor', 'puesto__ubicacion'),
-        pk=pk,
-        activo=True,
-    )
-    return render(request, 'feria/producto_detalle.html', {'producto': producto})

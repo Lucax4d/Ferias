@@ -16,7 +16,7 @@
       <tr>
         <td>{{ p.nombre }}</td>
         <td>{{ p.puesto.nombre }} ({{ p.puesto.vendedor.nombre_comercial }})</td>
-        <td>${{ p.precio }}</td>
+        <td>{% include 'feria/_precio.html' with producto=p %}</td>
         <td>{{ p.stock }}</td>
         <td>{% if p.activo %}Activo{% else %}Inactivo{% endif %}</td>
         <td>

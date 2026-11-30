@@ -5,3 +5,9 @@
     object-fit: cover;
     object-position: center;
 }
+
+.carrusel-img {
+    height: 320px;
+    object-fit: cover;
+    object-position: center;
+}

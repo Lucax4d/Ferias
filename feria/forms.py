@@ -19,11 +19,17 @@ class PuestoForm(forms.ModelForm):
 class ProductoForm(forms.ModelForm):
     class Meta:
         model = Producto
-        fields = ('puesto', 'nombre', 'descripcion', 'portada', 'precio', 'stock', 'activo')
+        fields = (
+            'puesto', 'nombre', 'categoria', 'descripcion', 'portada',
+            'unidad', 'precio', 'precio_oferta', 'stock', 'activo',
+        )
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['puesto'].queryset = puestos_gestionables(user)
+        # Si no se envían, conservan su valor por defecto
+        self.fields['categoria'].required = False
+        self.fields['unidad'].required = False
 
 
 class ResenaForm(forms.ModelForm):

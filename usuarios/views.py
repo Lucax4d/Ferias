@@ -1,11 +1,22 @@
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import Avg, Sum
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import RegistroForm
+from carrito.models import Orden
+from eventos.models import Asistencia
+from feria.models import Producto, Puesto, Resena, Vendedor
+
+from .forms import FotoPerfilForm, RegistroForm, UsuarioForm
+from .models import Perfil
 
 
 def registro(request):
@@ -46,3 +57,48 @@ def cerrar_sesion(request):
     logout(request)
     messages.info(request, 'Sesión cerrada.')
     return redirect('login')
+
+
+@login_required
+def perfil(request):
+    user = request.user
+    perfil_obj, _ = Perfil.objects.get_or_create(user=user)
+    if request.method == 'POST':
+        form_usuario = UsuarioForm(request.POST, instance=user)
+        form_foto = FotoPerfilForm(request.POST, request.FILES, instance=perfil_obj)
+        if form_usuario.is_valid() and form_foto.is_valid():
+            form_usuario.save()
+            form_foto.save()
+            messages.success(request, 'Perfil actualizado.')
+            return redirect('perfil')
+    else:
+        form_usuario = UsuarioForm(instance=user)
+        form_foto = FotoPerfilForm(instance=perfil_obj)
+
+    ordenes = Orden.objects.filter(user=user)
+    pagadas = ordenes.filter(estado=Orden.PAGADA)
+    vendedor = Vendedor.objects.filter(user=user).first()
+    contexto = {
+        'perfil': perfil_obj,
+        'form_usuario': form_usuario,
+        'form_foto': form_foto,
+        'total_ordenes': ordenes.count(),
+        'ordenes_pagadas': pagadas.count(),
+        'total_gastado': pagadas.aggregate(total=Sum('total'))['total'] or 0,
+        'total_resenas': Resena.objects.filter(user=user).count(),
+        'proximos_eventos': Asistencia.objects.filter(
+            user=user, evento__fecha__gte=timezone.now()
+        ).select_related('evento__ubicacion').order_by('evento__fecha')[:5],
+        'vendedor': vendedor,
+    }
+    if vendedor:
+        contexto['total_puestos'] = Puesto.objects.filter(vendedor=vendedor).count()
+        contexto['total_productos'] = Producto.objects.filter(puesto__vendedor=vendedor).count()
+        contexto['promedio_resenas'] = vendedor.resenas.aggregate(promedio=Avg('calificacion'))['promedio']
+    return render(request, 'usuarios/perfil.html', contexto)
+
+
+class CambiarClaveView(SuccessMessageMixin, PasswordChangeView):
+    template_name = 'usuarios/cambiar_clave.html'
+    success_url = reverse_lazy('perfil')
+    success_message = 'Contraseña actualizada.'
