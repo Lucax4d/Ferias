@@ -19,10 +19,11 @@
     <div class="collapse navbar-collapse" id="menuPrincipal">
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'producto_catalogo' %}">Catálogo</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'producto_lista' %}">Productos</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'puesto_lista' %}">Puestos</a></li>
-        <li class="nav-item"><a class="nav-link" href="{% url 'ubicacion_lista' %}">Ubicaciones</a></li>
+        <li class="nav-item"><a class="nav-link fw-bold text-warning" href="{% url 'ofertas' %}"><i class="bi bi-tag-fill"></i> Ofertas</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'evento_lista' %}">Eventos</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'ubicacion_lista' %}">Ubicaciones</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'puesto_lista' %}">Puestos</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'producto_lista' %}">Productos</a></li>
         {% if user.is_authenticated %}
           <li class="nav-item"><a class="nav-link" href="{% url 'ver_carrito' %}"><i class="bi bi-cart3"></i> Carrito</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'orden_lista' %}">Órdenes</a></li>
@@ -30,7 +31,16 @@
       </ul>
       <ul class="navbar-nav align-items-lg-center gap-lg-3">
         {% if user.is_authenticated %}
-          <li class="nav-item text-white"><i class="bi bi-person-circle"></i> {{ user.username }} ({{ user.perfil.get_rol_display }})</li>
+          <li class="nav-item">
+            <a class="nav-link d-flex align-items-center gap-2" href="{% url 'perfil' %}">
+              {% if user.perfil.foto %}
+                <img src="{{ user.perfil.foto.url }}" alt="" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
+              {% else %}
+                <i class="bi bi-person-circle"></i>
+              {% endif %}
+              {{ user.username }} ({{ user.perfil.get_rol_display }})
+            </a>
+          </li>
           <li class="nav-item">
             <form method="post" action="{% url 'logout' %}">
               {% csrf_token %}
