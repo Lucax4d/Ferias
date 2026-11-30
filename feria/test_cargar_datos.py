@@ -11,7 +11,7 @@ from .models import Producto, Puesto, Ubicacion, Vendedor
 
 class CargarDatosTests(TestCase):
     def cargar(self):
-        call_command('cargar_datos', stdout=StringIO())
+        call_command('cargar_datos', sin_imagenes=True, stdout=StringIO())
 
     def test_es_idempotente(self):
         self.cargar()

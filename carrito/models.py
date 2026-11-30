@@ -54,6 +54,7 @@ class DetalleOrden(models.Model):
     nombre_producto = models.CharField(max_length=100)
     precio_unitario = models.PositiveIntegerField()
     cantidad = models.PositiveIntegerField()
+    unidad = models.CharField(max_length=2, default='un')
 
     def subtotal(self):
         return self.precio_unitario * self.cantidad

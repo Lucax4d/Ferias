@@ -28,7 +28,7 @@ def ver_carrito(request):
     carrito = _carrito_de(request.user)
     items = list(carrito.items.select_related('producto__puesto'))
     for item in items:
-        item.subtotal = item.producto.precio * item.cantidad
+        item.subtotal = item.producto.precio_final * item.cantidad
     total = sum(item.subtotal for item in items)
     return render(request, 'carrito/carrito.html', {'items': items, 'total': total})
 
@@ -79,15 +79,16 @@ def crear_orden(request):
         orden = Orden.objects.create(
             user=request.user,
             buy_order='F' + uuid.uuid4().hex[:20],
-            total=sum(i.producto.precio * i.cantidad for i in items),
+            total=sum(i.producto.precio_final * i.cantidad for i in items),
         )
         DetalleOrden.objects.bulk_create([
             DetalleOrden(
                 orden=orden,
                 producto=i.producto,
                 nombre_producto=i.producto.nombre,
-                precio_unitario=i.producto.precio,
+                precio_unitario=i.producto.precio_final,
                 cantidad=i.cantidad,
+                unidad=i.producto.unidad,
             )
             for i in items
         ])

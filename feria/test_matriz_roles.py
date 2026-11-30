@@ -27,7 +27,7 @@ MATRIZ = [
 class MatrizRolesTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command('cargar_datos', stdout=StringIO())
+        call_command('cargar_datos', sin_imagenes=True, stdout=StringIO())
 
     def recorrer(self, nombre_usuario, columna):
         self.client.logout()

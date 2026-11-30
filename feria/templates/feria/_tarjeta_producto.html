@@ -1,15 +1,19 @@
 {% load static %}
-<div class="card m-2 shadow-sm" style="width: 18rem;">
+<div class="card m-2 shadow-sm position-relative" style="width: 18rem;">
+  {% if producto.en_oferta %}
+    <span class="badge bg-danger position-absolute top-0 start-0 m-2">Oferta -{{ producto.descuento }}%</span>
+  {% endif %}
   {% if producto.portada %}
     <img src="{{ producto.portada.url }}" class="card-img-top format-img" alt="{{ producto.nombre }}">
   {% else %}
     <img src="{% static 'feria/imagen_por_defecto.svg' %}" class="card-img-top format-img" alt="Imagen por defecto">
   {% endif %}
   <div class="card-body d-flex flex-column">
+    <span class="badge bg-secondary align-self-start mb-1">{{ producto.get_categoria_display }}</span>
     <h5 class="card-title">{{ producto.nombre }}</h5>
     <p class="mb-1"><i class="bi bi-shop"></i> {{ producto.puesto.nombre }} (<a href="{% url 'vendedor_detalle' producto.puesto.vendedor.pk %}">{{ producto.puesto.vendedor.nombre_comercial }}</a>)</p>
     <p class="mb-1"><i class="bi bi-geo-alt"></i> {{ producto.puesto.ubicacion.nombre }}</p>
-    <p class="fw-bold mb-3">${{ producto.precio }}</p>
+    <p class="mb-3">{% include 'feria/_precio.html' %}</p>
     <div class="mt-auto">
       <a href="{% url 'producto_detalle' producto.pk %}" class="btn btn-outline-secondary w-100 mb-2">
         <i class="bi bi-eye"></i> Ver detalle

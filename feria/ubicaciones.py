@@ -13,7 +13,7 @@ from .models import Ubicacion
 class UbicacionForm(forms.ModelForm):
     class Meta:
         model = Ubicacion
-        fields = ('nombre', 'direccion')
+        fields = ('nombre', 'direccion', 'imagen')
 
 
 def ubicacion_lista(request):
@@ -26,7 +26,7 @@ def ubicacion_lista(request):
 @solo_admin
 def ubicacion_crear(request):
     if request.method == 'POST':
-        form = UbicacionForm(request.POST)
+        form = UbicacionForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
             messages.success(request, 'Ubicación creada.')
@@ -40,7 +40,7 @@ def ubicacion_crear(request):
 def ubicacion_editar(request, pk):
     ubicacion = get_object_or_404(Ubicacion, pk=pk)
     if request.method == 'POST':
-        form = UbicacionForm(request.POST, instance=ubicacion)
+        form = UbicacionForm(request.POST, request.FILES, instance=ubicacion)
         if form.is_valid():
             form.save()
             messages.success(request, 'Ubicación actualizada.')

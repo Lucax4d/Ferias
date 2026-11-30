@@ -1,0 +1,7 @@
+{% if producto.en_oferta %}
+  <span class="text-muted text-decoration-line-through">${{ producto.precio }}</span>
+  <span class="fw-bold text-danger">${{ producto.precio_oferta }}</span>
+{% else %}
+  <span class="fw-bold">${{ producto.precio }}</span>
+{% endif %}
+{% if producto.unidad == 'kg' %}<small class="text-muted">/ kg</small>{% endif %}
