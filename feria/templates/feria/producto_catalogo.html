@@ -1,12 +1,25 @@
 {% extends 'base.html' %}
 {% block titulo %}Catálogo{% endblock %}
 {% block contenido %}
-<h1 class="mb-4">Catálogo de productos</h1>
+<h1 class="mb-3">Catálogo de productos</h1>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-9">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Buscar productos">
+  </div>
+  {% if categoria_actual %}<input type="hidden" name="categoria" value="{{ categoria_actual }}">{% endif %}
+  <div class="col-md-3"><button class="btn btn-success w-100"><i class="bi bi-search"></i> Buscar</button></div>
+</form>
+<div class="mb-4 d-flex flex-wrap gap-2">
+  <a class="btn btn-sm {% if not categoria_actual %}btn-success{% else %}btn-outline-success{% endif %}" href="{% url 'producto_catalogo' %}">Todo</a>
+  {% for valor, nombre in categorias %}
+    <a class="btn btn-sm {% if categoria_actual == valor %}btn-success{% else %}btn-outline-success{% endif %}" href="{% url 'producto_catalogo' %}?categoria={{ valor }}">{{ nombre }}</a>
+  {% endfor %}
+</div>
 <div class="d-flex flex-wrap justify-content-center">
   {% for p in productos %}
     {% include 'feria/_tarjeta_producto.html' with producto=p %}
   {% empty %}
-    <p class="text-muted">Aún no hay productos publicados.</p>
+    <p class="text-muted">No hay productos que coincidan.</p>
   {% endfor %}
 </div>
 {% endblock %}
