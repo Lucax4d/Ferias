@@ -81,5 +81,5 @@ def resena_eliminar(request, pk):
         raise PermissionDenied
     vendedor_id = resena.vendedor_id
     resena.delete()
-    messages.info(request, 'Reseña eliminada.')
+    messages.error(request, 'Reseña eliminada.')
     return redirect('vendedor_detalle', pk=vendedor_id)

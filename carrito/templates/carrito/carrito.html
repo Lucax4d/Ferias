@@ -1,47 +1,108 @@
 {% extends 'base.html' %}
 {% block titulo %}Mi carrito{% endblock %}
+
 {% block contenido %}
-<h1>Mi carrito</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="fw-bold mb-1">Mi carrito</h1>
+    <p class="text-muted mb-0">Revisa cantidades y genera tu orden de compra</p>
+  </div>
+  <a class="btn btn-outline-success rounded-3" href="{% url 'producto_catalogo' %}">
+    <i class="bi bi-grid-fill me-1"></i> Seguir comprando
+  </a>
+</div>
+
 {% if items %}
-<table class="table align-middle">
-  <thead><tr><th>Producto</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
-  <tbody>
-    {% for item in items %}
-      <tr>
-        <td>{{ item.producto.nombre }} <small class="text-muted">({{ item.producto.puesto.nombre }})</small></td>
-        <td>${{ item.producto.precio }}</td>
-        <td>
-          <div class="d-flex align-items-center gap-2">
-            <form method="post" action="{% url 'disminuir_item' item.pk %}">
-              {% csrf_token %}
-              <button class="btn btn-sm btn-outline-secondary" {% if item.cantidad <= 1 %}disabled{% endif %}>-</button>
-            </form>
-            <span>{{ item.cantidad }}</span>
-            <form method="post" action="{% url 'incrementar_item' item.pk %}">
-              {% csrf_token %}
-              <button class="btn btn-sm btn-outline-secondary" {% if item.cantidad >= item.producto.stock %}disabled{% endif %}>+</button>
-            </form>
-          </div>
-        </td>
-        <td>${{ item.subtotal }}</td>
-        <td class="text-end">
-          <form method="post" action="{% url 'quitar_del_carrito' item.pk %}">
-            {% csrf_token %}
-            <button class="btn btn-sm btn-outline-danger">Quitar</button>
-          </form>
-        </td>
-      </tr>
-    {% endfor %}
-  </tbody>
-  <tfoot><tr><th colspan="3" class="text-end">Total</th><th>${{ total }}</th><th></th></tr></tfoot>
-</table>
-<form method="post" action="{% url 'crear_orden' %}">
-  {% csrf_token %}
-  <a class="btn btn-secondary" href="{% url 'producto_lista' %}">Seguir comprando</a>
-  <button class="btn btn-success">Generar orden</button>
-</form>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
+              <tr>
+                <th class="ps-4">Producto</th>
+                <th>Precio</th>
+                <th>Cantidad</th>
+                <th>Subtotal</th>
+                <th class="text-end pe-4">Quitar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center gap-3">
+                      {% if item.producto.portada %}
+                        <img src="{{ item.producto.portada.url }}" alt="{{ item.producto.nombre }}"
+                             class="rounded-3 border object-fit-cover flex-shrink-0" style="width:48px;height:48px;">
+                      {% else %}
+                        <div class="rounded-3 border bg-light d-flex align-items-center justify-content-center text-muted flex-shrink-0"
+                             style="width:48px;height:48px;">
+                          <i class="bi bi-image"></i>
+                        </div>
+                      {% endif %}
+                      <div>
+                        <div class="fw-bold text-dark">{{ item.producto.nombre }}</div>
+                        <div class="small text-muted">{{ item.producto.puesto.nombre }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="fw-medium">${{ item.producto.precio_final }}</td>
+                  <td>
+                    <div class="d-inline-flex align-items-center gap-2 bg-light border rounded-3 px-2 py-1">
+                      <form method="post" action="{% url 'disminuir_item' item.pk %}" class="m-0">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-secondary rounded-2 py-0 px-2" {% if item.cantidad <= 1 %}disabled{% endif %}>-</button>
+                      </form>
+                      <span class="fw-semibold px-1">{{ item.cantidad }}</span>
+                      <form method="post" action="{% url 'incrementar_item' item.pk %}" class="m-0">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-secondary rounded-2 py-0 px-2" {% if item.cantidad >= item.producto.stock %}disabled{% endif %}>+</button>
+                      </form>
+                    </div>
+                  </td>
+                  <td class="fw-bold text-success">${{ item.subtotal }}</td>
+                  <td class="text-end pe-4">
+                    <form method="post" action="{% url 'quitar_del_carrito' item.pk %}" class="m-0">
+                      {% csrf_token %}
+                      <button class="btn btn-sm btn-outline-danger rounded-3" title="Quitar">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 p-4">
+        <h5 class="fw-bold mb-3">Resumen del pedido</h5>
+        <div class="d-flex justify-content-between align-items-center bg-light rounded-4 p-3 mb-4">
+          <span class="fw-medium text-muted">Total a pagar</span>
+          <span class="fs-3 fw-bold text-success">${{ total }}</span>
+        </div>
+        <form method="post" action="{% url 'crear_orden' %}" class="d-grid gap-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success rounded-3 py-2 fw-semibold">
+            <i class="bi bi-receipt-cutoff me-1"></i> Generar orden
+          </button>
+          <a class="btn btn-outline-secondary rounded-3" href="{% url 'producto_lista' %}">Ver inventario</a>
+        </form>
+      </div>
+    </div>
+  </div>
 {% else %}
-<p>Tu carrito está vacío.</p>
-<a class="btn btn-success" href="{% url 'producto_lista' %}">Ver productos</a>
+  <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+    <i class="bi bi-cart-x fs-1 text-muted d-block mb-2"></i>
+    <h5 class="fw-bold">Tu carrito está vacío</h5>
+    <p class="text-muted mb-3">Explora los puestos y agrega productos frescos.</p>
+    <div>
+      <a class="btn btn-success rounded-3 px-4" href="{% url 'producto_catalogo' %}">Ir al catálogo</a>
+    </div>
+  </div>
 {% endif %}
 {% endblock %}

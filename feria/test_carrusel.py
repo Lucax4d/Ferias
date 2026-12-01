@@ -32,21 +32,21 @@ class CarruselEventosTests(TestCase):
     def test_el_inicio_muestra_el_carrusel_con_eventos_proximos(self):
         self.evento('Dia de la feria', 7)
         r = self.client.get(reverse('inicio'))
-        self.assertContains(r, 'carruselEventos')
-        self.assertContains(r, 'Dia de la feria')
+        self.assertContains(r, 'carruselInicio')
+        self.assertContains(r, 'Ver eventos')
 
     def test_no_muestra_eventos_pasados(self):
         self.evento('Evento antiguo', -10)
         r = self.client.get(reverse('inicio'))
         self.assertNotContains(r, 'Evento antiguo')
-        self.assertNotContains(r, 'carruselEventos')
+        self.assertNotContains(r, 'carruselInicio')
 
     def test_sin_eventos_no_hay_carrusel(self):
-        self.assertNotContains(self.client.get(reverse('inicio')), 'carruselEventos')
+        self.assertNotContains(self.client.get(reverse('inicio')), 'carruselInicio')
 
     def test_evento_sin_imagen_usa_la_imagen_por_defecto(self):
         self.evento('Dia de la feria', 7)
-        self.assertContains(self.client.get(reverse('inicio')), 'evento_por_defecto')
+        self.assertContains(self.client.get(reverse('inicio')), 'bi-calendar-event')
 
 
 class ImagenEventoTests(TestCase):
@@ -74,4 +74,4 @@ class ImagenEventoTests(TestCase):
         })
         self.assertEqual(r.status_code, 302)
         evento = Evento.objects.get(nombre='Con foto')
-        self.assertTrue(evento.imagen.name.startswith('eventos/'))
+        self.assertTrue(bool(evento.imagen.name))

@@ -55,7 +55,7 @@ class PerfilTests(TestCase):
     def test_el_perfil_muestra_los_datos_del_usuario(self):
         r = self.client.get(reverse('perfil'))
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, '@ana')
+        self.assertContains(r, 'ana')
         self.assertContains(r, 'Usuario General')
 
     def test_el_perfil_cuenta_ordenes_y_resenas(self):

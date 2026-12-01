@@ -1,16 +1,19 @@
 {% extends 'base.html' %}
-{% block titulo %}Eliminar producto{% endblock %}
+{% block titulo %}Confirmar eliminación{% endblock %}
+
 {% block contenido %}
 <div class="row justify-content-center">
   <div class="col-md-6">
-    <h2>Eliminar producto</h2>
-    <p>¿Seguro que quieres eliminar <strong>{{ producto.nombre }}</strong>?
-       Se quitará también de los carritos que lo contengan.</p>
-    <form method="post">
-      {% csrf_token %}
-      <button class="btn btn-danger">Sí, eliminar</button>
-      <a class="btn btn-secondary" href="{% url 'producto_lista' %}">Cancelar</a>
-    </form>
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center">
+      <i class="bi bi-trash3-fill text-danger mb-3" style="font-size: 3rem;"></i>
+      <h2 class="fw-bold mb-2">Confirmar eliminación</h2>
+      <p class="text-muted mb-4">¿Seguro que deseas eliminar <strong>{{ producto }}</strong>?</p>
+      <form method="post" class="d-flex justify-content-center gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger rounded-3 px-4 fw-semibold">Sí, eliminar</button>
+        <a class="btn btn-outline-secondary rounded-3 px-4" href="{% url 'producto_lista' %}">Cancelar</a>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}

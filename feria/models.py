@@ -8,6 +8,10 @@ from django.db.models import Max
 
 
 class Ubicacion(models.Model):
+    class Meta:
+        verbose_name = "Ubicación"
+        verbose_name_plural = "Ubicaciones"
+
     """Lugar físico donde se realiza una feria."""
     nombre = models.CharField(max_length=100)
     direccion = models.CharField(max_length=200)
@@ -18,6 +22,10 @@ class Ubicacion(models.Model):
 
 
 class Vendedor(models.Model):
+    class Meta:
+        verbose_name = "Vendedor"
+        verbose_name_plural = "Vendedores"
+
     """Datos comerciales de un usuario que vende en la feria."""
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vendedor'
@@ -31,6 +39,10 @@ class Vendedor(models.Model):
 
 
 class Puesto(models.Model):
+    class Meta:
+        verbose_name = "Puesto"
+        verbose_name_plural = "Puestos"
+
     """Puesto de un vendedor en una ubicación; el número se asigna solo."""
     vendedor = models.ForeignKey(Vendedor, on_delete=models.CASCADE, related_name='puestos')
     ubicacion = models.ForeignKey(Ubicacion, on_delete=models.PROTECT, related_name='puestos')
@@ -61,6 +73,10 @@ class Puesto(models.Model):
 
 
 class Producto(models.Model):
+    class Meta:
+        verbose_name = "Producto"
+        verbose_name_plural = "Productos"
+
     """Producto a la venta: categoría, unidad, precio, oferta, stock e imagen."""
     UNIDAD = 'un'
     KILO = 'kg'
@@ -110,6 +126,10 @@ class Producto(models.Model):
 
 
 class Resena(models.Model):
+    class Meta:
+        verbose_name = "Reseña"
+        verbose_name_plural = "Reseñas"
+
     """Reseña de un comprador a un vendedor; una por comprador."""
     CALIFICACIONES = [
         (5, '5 - Excelente'),

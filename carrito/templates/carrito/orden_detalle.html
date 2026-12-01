@@ -1,39 +1,93 @@
 {% extends 'base.html' %}
 {% block titulo %}Orden {{ orden.buy_order }}{% endblock %}
+
 {% block contenido %}
-<h1>Orden {{ orden.buy_order }}</h1>
-<p>
-  <strong>Estado:</strong> {{ orden.get_estado_display }}<br>
-  <strong>Usuario:</strong> {{ orden.user.username }}<br>
-  <strong>Fecha:</strong> {{ orden.creada|date:"d/m/Y H:i" }}
-  {% if orden.codigo_autorizacion %}<br><strong>Código de autorización:</strong> {{ orden.codigo_autorizacion }}{% endif %}
-</p>
-<table class="table align-middle">
-  <thead><tr><th>Producto</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
-  <tbody>
-    {% for d in detalles %}
-      <tr>
-        <td>{{ d.nombre_producto }}</td>
-        <td>${{ d.precio_unitario }}</td>
-        <td>{{ d.cantidad }}</td>
-        <td>${{ d.subtotal }}</td>
-        <td class="text-end">
-          {% if orden.estado == 'pagada' and orden.user == user and d.producto %}
-            <a class="btn btn-sm btn-outline-warning" href="{% url 'vendedor_detalle' d.producto.puesto.vendedor.pk %}#resenas">
-              <i class="bi bi-star"></i> Reseñar al vendedor
-            </a>
-          {% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-  </tbody>
-  <tfoot><tr><th colspan="3" class="text-end">Total</th><th>${{ orden.total }}</th><th></th></tr></tfoot>
-</table>
-<a class="btn btn-secondary" href="{% url 'orden_lista' %}">Volver a las órdenes</a>
-{% if orden.estado == 'pendiente' and orden.user == user %}
-  <form method="post" action="{% url 'iniciar_pago' orden.pk %}" class="d-inline">
-    {% csrf_token %}
-    <button class="btn btn-success">Pagar con Webpay</button>
-  </form>
-{% endif %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="fw-bold mb-1">Orden {{ orden.buy_order }}</h1>
+    <p class="text-muted mb-0">Detalle de productos y estado del pago</p>
+  </div>
+  {% if orden.estado == 'pagada' %}
+    <span class="badge bg-success rounded-3 px-3 py-2 fs-6">{{ orden.get_estado_display }}</span>
+  {% elif orden.estado == 'pendiente' %}
+    <span class="badge bg-warning text-dark rounded-3 px-3 py-2 fs-6">{{ orden.get_estado_display }}</span>
+  {% else %}
+    <span class="badge bg-danger rounded-3 px-3 py-2 fs-6">{{ orden.get_estado_display }}</span>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div class="card-header bg-white border-bottom py-3 px-4 fw-bold">
+        Productos incluidos
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light small text-uppercase text-muted">
+            <tr>
+              <th class="ps-4">Producto</th>
+              <th>Precio</th>
+              <th>Cantidad</th>
+              <th>Subtotal</th>
+              <th class="pe-4"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in detalles %}
+              <tr>
+                <td class="ps-4 fw-medium">{{ d.nombre_producto }}</td>
+                <td>${{ d.precio_unitario }}</td>
+                <td>{{ d.cantidad }}</td>
+                <td class="fw-bold">${{ d.subtotal }}</td>
+                <td class="text-end pe-4">
+                  {% if orden.estado == 'pagada' and orden.user == user and d.producto %}
+                    <a class="btn btn-sm btn-outline-warning rounded-3" href="{% url 'vendedor_detalle' d.producto.puesto.vendedor.pk %}#resenas">
+                      <i class="bi bi-star-fill me-1"></i> Reseñar
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h5 class="fw-bold mb-3">Resumen</h5>
+      <div class="d-flex justify-content-between mb-2 small">
+        <span class="text-muted">Usuario</span>
+        <span class="fw-semibold">{{ orden.user.username }}</span>
+      </div>
+      <div class="d-flex justify-content-between mb-2 small">
+        <span class="text-muted">Fecha</span>
+        <span class="fw-semibold">{{ orden.creada|date:"d/m/Y H:i" }}</span>
+      </div>
+      {% if orden.codigo_autorizacion %}
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Cód. autorización</span>
+          <span class="fw-semibold font-monospace">{{ orden.codigo_autorizacion }}</span>
+        </div>
+      {% endif %}
+      <hr>
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <span class="fw-bold">Total</span>
+        <span class="fs-3 fw-bold text-success">${{ orden.total }}</span>
+      </div>
+
+      <div class="d-grid gap-2">
+        {% if orden.estado == 'pendiente' and orden.user == user %}
+          <form method="post" action="{% url 'iniciar_pago' orden.pk %}" class="m-0">
+            {% csrf_token %}
+            <button class="btn btn-success rounded-3 w-100 py-2 fw-medium">Pagar con Webpay</button>
+          </form>
+        {% endif %}
+        <a class="btn btn-outline-secondary rounded-3" href="{% url 'orden_lista' %}">Volver a las órdenes</a>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

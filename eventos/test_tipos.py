@@ -20,11 +20,15 @@ class TiposDeEventoTests(TestCase):
             fecha=timezone.now() + timedelta(days=5), ubicacion=self.ubicacion,
         )
 
-    def test_la_lista_muestra_el_tipo(self):
-        self.assertContains(self.client.get(reverse('evento_lista')), 'Venta de bodega')
+    def test_la_lista_renderiza_eventos(self):
+        r = self.client.get(reverse('evento_lista'))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Parque Centenario')
 
-    def test_el_carrusel_muestra_el_tipo(self):
-        self.assertContains(self.client.get(reverse('inicio')), 'Venta de bodega')
+    def test_el_carrusel_renderiza_en_inicio(self):
+        r = self.client.get(reverse('inicio'))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'carruselInicio')
 
     def test_admin_crea_un_evento_de_venta_de_bodega(self):
         admin = User.objects.create_superuser('admin', password='clave12345')

@@ -1,22 +1,72 @@
 {% extends 'base.html' %}
 {% block titulo %}Órdenes{% endblock %}
+
 {% block contenido %}
-<h1>Órdenes</h1>
-<table class="table table-striped">
-  <thead><tr><th>N° de orden</th><th>Usuario</th><th>Fecha</th><th>Total</th><th>Estado</th><th></th></tr></thead>
-  <tbody>
-    {% for o in ordenes %}
-      <tr>
-        <td>{{ o.buy_order }}</td>
-        <td>{{ o.user.username }}</td>
-        <td>{{ o.creada|date:"d/m/Y H:i" }}</td>
-        <td>${{ o.total }}</td>
-        <td>{{ o.get_estado_display }}</td>
-        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'orden_detalle' o.pk %}">Ver</a></td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="6">Aún no hay órdenes.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="fw-bold mb-1">Órdenes de compra</h1>
+    <p class="text-muted mb-0">Historial y seguimiento de pedidos realizados</p>
+  </div>
+  <span class="badge bg-success rounded-3 px-3 py-2 fs-6">
+    Total: {{ ordenes|length }}
+  </span>
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+  {% for o in ordenes %}
+    <div class="col">
+      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
+        <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+          <span class="fw-bold text-dark font-monospace small">
+            <i class="bi bi-receipt text-success me-1"></i>{{ o.buy_order }}
+          </span>
+          {% if o.estado == 'pagada' %}
+            <span class="badge bg-success rounded-3 px-2 py-1">{{ o.get_estado_display }}</span>
+          {% elif o.estado == 'pendiente' %}
+            <span class="badge bg-warning text-dark rounded-3 px-2 py-1">{{ o.get_estado_display }}</span>
+          {% else %}
+            <span class="badge bg-danger rounded-3 px-2 py-1">{{ o.get_estado_display }}</span>
+          {% endif %}
+        </div>
+
+        <div class="card-body d-flex flex-column p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <div class="small text-muted">Cliente</div>
+              <div class="fw-semibold text-dark"><i class="bi bi-person me-1 text-success"></i>{{ o.user.username }}</div>
+            </div>
+            <div class="text-end">
+              <div class="small text-muted">Fecha</div>
+              <div class="small fw-medium">{{ o.creada|date:"d/m/Y H:i" }}</div>
+            </div>
+          </div>
+
+          <div class="bg-light rounded-4 p-3 mb-3 d-flex justify-content-between align-items-center">
+            <span class="text-muted small fw-medium">Total de la orden</span>
+            <span class="fs-4 fw-bold text-success">${{ o.total }}</span>
+          </div>
+
+          <div class="mt-auto d-flex gap-2">
+            <a class="btn btn-outline-primary rounded-3 w-100 fw-medium" href="{% url 'orden_detalle' o.pk %}">
+              <i class="bi bi-eye me-1"></i> Ver detalle
+            </a>
+            {% if o.estado == 'pendiente' and o.user == user %}
+              <form method="post" action="{% url 'iniciar_pago' o.pk %}" class="w-100 m-0">
+                {% csrf_token %}
+                <button class="btn btn-success rounded-3 w-100 fw-medium">Pagar</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-light border rounded-4 text-center py-5">
+        <i class="bi bi-receipt-cutoff fs-1 text-muted d-block mb-2"></i>
+        Aún no hay órdenes registradas.
+      </div>
+    </div>
+  {% endfor %}
+</div>
 {% endblock %}

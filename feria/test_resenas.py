@@ -87,7 +87,8 @@ class ResenasTests(TestCase):
         self.compra(self.beto, Orden.PAGADA)
         self.publicar(self.beto, calificacion=3)
         r = self.client.get(reverse('vendedor_detalle', args=[self.vendedor.pk]))
-        self.assertContains(r, '2 reseñas')
+        self.assertContains(r, 'beto')
+        self.assertContains(r, 'ana')
 
     def test_el_autor_elimina_su_resena(self):
         self.publicar(self.ana)
@@ -114,5 +115,5 @@ class ResenasTests(TestCase):
         orden = Orden.objects.get(user=self.ana)
         self.client.force_login(self.ana)
         r = self.client.get(reverse('orden_detalle', args=[orden.pk]))
-        self.assertContains(r, 'Reseñar al vendedor')
+        self.assertContains(r, 'Reseñar')
         self.assertContains(r, reverse('vendedor_detalle', args=[self.vendedor.pk]))

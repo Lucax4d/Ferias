@@ -1,39 +1,71 @@
 {% extends 'base.html' %}
-{% load static %}
 {% block titulo %}{{ producto.nombre }}{% endblock %}
+
 {% block contenido %}
-<h1 class="mb-4">Detalle del producto</h1>
-<div class="card shadow-sm">
-  <div class="card-body">
-    <div class="row">
-      <div class="col-md-4 text-center mb-3">
-        {% if producto.portada %}
-          <img src="{{ producto.portada.url }}" class="img-fluid rounded" alt="{{ producto.nombre }}">
-        {% else %}
-          <img src="{% static 'feria/imagen_por_defecto.svg' %}" class="img-fluid rounded" alt="Imagen por defecto">
+<div class="mb-3">
+  <a href="{% url 'producto_catalogo' %}" class="btn btn-sm btn-outline-secondary rounded-3">
+    <i class="bi bi-arrow-left me-1"></i> Volver al catálogo
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="row g-0">
+    <div class="col-md-5 bg-light d-flex align-items-center justify-content-center" style="min-height: 320px;">
+      {% if producto.portada %}
+        <img src="{{ producto.portada.url }}" alt="{{ producto.nombre }}" class="w-100 h-100 object-fit-cover">
+      {% else %}
+        <i class="bi bi-image text-muted" style="font-size: 4rem;"></i>
+      {% endif %}
+    </div>
+
+    <div class="col-md-7 p-4 p-md-5 d-flex flex-column">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge bg-success rounded-3">{{ producto.get_categoria_display }}</span>
+        {% if producto.en_oferta %}
+          <span class="badge bg-danger rounded-3">-{{ producto.descuento }}% de oferta</span>
         {% endif %}
       </div>
-      <div class="col-md-8 d-flex flex-column">
-        <h2>{{ producto.nombre }}
-          {% if producto.en_oferta %}<span class="badge bg-danger">Oferta -{{ producto.descuento }}%</span>{% endif %}
-        </h2>
-        <p><span class="badge bg-secondary">{{ producto.get_categoria_display }}</span></p>
-        <p class="text-muted mb-1">Vendido por <a href="{% url 'vendedor_detalle' producto.puesto.vendedor.pk %}">{{ producto.puesto.vendedor.nombre_comercial }}</a> (puesto {{ producto.puesto.nombre }}, N° {{ producto.puesto.numero }})</p>
-        <p class="mb-2"><i class="bi bi-geo-alt"></i> {{ producto.puesto.ubicacion.nombre }}, {{ producto.puesto.ubicacion.direccion }}</p>
-        <hr>
-        <p class="fs-4 mb-1">{% include 'feria/_precio.html' %}</p>
-        <p><strong>Stock disponible:</strong> {{ producto.stock }}{% if producto.unidad == 'kg' %} kg{% endif %}</p>
-        <h5>Descripción</h5>
-        <p>{{ producto.descripcion|default:"Sin descripción." }}</p>
-        <div class="mt-auto d-flex gap-2 justify-content-end">
-          <a href="{% url 'producto_catalogo' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
-          {% if user.is_authenticated and producto.stock > 0 %}
-            <form method="post" action="{% url 'agregar_al_carrito' producto.pk %}">
-              {% csrf_token %}
-              <button class="btn btn-primary"><i class="bi bi-cart-plus"></i> Agregar al carrito</button>
-            </form>
-          {% endif %}
+
+      <h1 class="fw-bold mb-2">{{ producto.nombre }}</h1>
+      <div class="fs-3 mb-3">{% include 'feria/_precio.html' with producto=producto %}</div>
+
+      {% if producto.descripcion %}
+        <p class="text-muted mb-4">{{ producto.descripcion }}</p>
+      {% endif %}
+
+      <div class="bg-light rounded-4 p-3 mb-4 small">
+        <div class="mb-1">
+          <i class="bi bi-shop text-success me-1"></i>
+          <strong>Puesto:</strong> {{ producto.puesto.nombre }} (N° {{ producto.puesto.numero }})
         </div>
+        <div class="mb-1">
+          <i class="bi bi-person-badge text-success me-1"></i>
+          <strong>Vendedor:</strong>
+          <a href="{% url 'vendedor_detalle' producto.puesto.vendedor.pk %}" class="text-decoration-none fw-semibold">
+            {{ producto.puesto.vendedor.nombre_comercial }}
+          </a>
+        </div>
+        <div class="mb-1">
+          <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+          <strong>Ubicación:</strong> {{ producto.puesto.ubicacion.nombre }}
+        </div>
+        <div>
+          <i class="bi bi-box-seam me-1"></i>
+          <strong>Stock disponible:</strong> {{ producto.stock }} ({{ producto.get_unidad_display }})
+        </div>
+      </div>
+
+      <div class="mt-auto">
+        {% if user.is_authenticated and producto.stock > 0 %}
+          <form method="post" action="{% url 'agregar_al_carrito' producto.pk %}" class="m-0">
+            {% csrf_token %}
+            <button class="btn btn-success rounded-3 px-4 py-2 fw-semibold">
+              <i class="bi bi-cart-plus me-1"></i> Agregar al carrito
+            </button>
+          </form>
+        {% elif producto.stock == 0 %}
+          <span class="badge bg-danger rounded-3 px-3 py-2">Producto agotado</span>
+        {% endif %}
       </div>
     </div>
   </div>

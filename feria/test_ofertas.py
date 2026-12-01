@@ -78,4 +78,4 @@ class OfertasTests(TestCase):
         self.assertContains(r, 'Mangos')
 
     def test_ubicacion_sin_imagen_usa_la_imagen_por_defecto(self):
-        self.assertContains(self.client.get(reverse('ubicacion_lista')), 'ubicacion_por_defecto')
+        self.assertContains(self.client.get(reverse('ubicacion_lista')), 'bi-geo-alt')

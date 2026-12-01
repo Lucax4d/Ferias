@@ -1,33 +1,65 @@
 {% extends 'base.html' %}
 {% block titulo %}Puestos{% endblock %}
+
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1>Puestos de la feria</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="fw-bold mb-1">Puestos de la feria</h1>
+    <p class="text-muted mb-0">Explora los locales, vendedores y ubicaciones disponibles</p>
+  </div>
   {% if puede_crear %}
-    <a class="btn btn-success" href="{% url 'puesto_crear' %}">Nuevo puesto</a>
+    <a class="btn btn-success rounded-3 px-3" href="{% url 'puesto_crear' %}">
+      <i class="bi bi-plus-lg me-1"></i> Nuevo puesto
+    </a>
   {% endif %}
 </div>
-<table class="table table-striped">
-  <thead>
-    <tr><th>N°</th><th>Nombre</th><th>Vendedor</th><th>Ubicación</th><th></th></tr>
-  </thead>
-  <tbody>
-    {% for p in puestos %}
-      <tr>
-        <td>{{ p.numero }}</td>
-        <td>{{ p.nombre }}</td>
-        <td>{{ p.vendedor.nombre_comercial }}</td>
-        <td>{{ p.ubicacion.nombre }}</td>
-        <td class="text-end">
-          {% if p.pk in gestionables %}
-            <a class="btn btn-sm btn-outline-primary" href="{% url 'puesto_editar' p.pk %}">Editar</a>
-            <a class="btn btn-sm btn-outline-danger" href="{% url 'puesto_eliminar' p.pk %}">Eliminar</a>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+  {% for p in puestos %}
+    <div class="col">
+      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
+        <div class="position-relative bg-success bg-opacity-10 d-flex align-items-center justify-content-center" style="aspect-ratio: 16 / 10;">
+          {% if p.vendedor.logo %}
+            <img src="{{ p.vendedor.logo.url }}" alt="{{ p.vendedor.nombre_comercial }}" class="w-100 h-100 object-fit-cover">
+          {% else %}
+            <i class="bi bi-shop text-success" style="font-size: 3rem;"></i>
           {% endif %}
-        </td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="5">Aún no hay puestos.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+
+          <span class="position-absolute top-0 start-0 m-2 badge bg-success rounded-3 px-2 py-1 shadow-sm">
+            Puesto N° {{ p.numero }}
+          </span>
+        </div>
+
+        <div class="card-body d-flex flex-column p-3">
+          <h5 class="card-title fw-bold mb-2">{{ p.nombre }}</h5>
+
+          <div class="d-flex align-items-center gap-2 mb-2 small">
+            <i class="bi bi-person-badge-fill text-success"></i>
+            <a href="{% url 'vendedor_detalle' p.vendedor.pk %}" class="text-decoration-none text-dark fw-medium">
+              {{ p.vendedor.nombre_comercial }}
+            </a>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 small text-muted mb-3">
+            <i class="bi bi-geo-alt-fill text-danger"></i>
+            <span>{{ p.ubicacion.nombre }}</span>
+          </div>
+
+          {% if p.pk in gestionables %}
+            <div class="mt-auto pt-2 border-top d-flex gap-2">
+              <a class="btn btn-sm btn-outline-primary rounded-3 w-50" href="{% url 'puesto_editar' p.pk %}">Editar</a>
+              <a class="btn btn-sm btn-outline-danger rounded-3 w-50" href="{% url 'puesto_eliminar' p.pk %}">Eliminar</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-light border rounded-4 text-center py-5">
+        Aún no hay puestos.
+      </div>
+    </div>
+  {% endfor %}
+</div>
 {% endblock %}

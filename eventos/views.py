@@ -66,7 +66,7 @@ def evento_eliminar(request, pk):
     evento = get_object_or_404(Evento, pk=pk)
     if request.method == 'POST':
         evento.delete()
-        messages.success(request, 'Evento eliminado.')
+        messages.error(request, 'Evento eliminado.')
         return redirect('evento_lista')
     return render(request, 'eventos/evento_confirmar_eliminar.html', {'evento': evento})
 
@@ -86,5 +86,5 @@ def asistir(request, pk):
 def cancelar_asistencia(request, pk):
     """Cancela la inscripción del propio usuario."""
     Asistencia.objects.filter(evento_id=pk, user=request.user).delete()
-    messages.info(request, 'Cancelaste tu asistencia.')
+    messages.error(request, 'Cancelaste tu asistencia.')
     return redirect('evento_lista')
