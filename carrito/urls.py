@@ -1,3 +1,5 @@
+"""Rutas de la app carrito."""
+
 from django.urls import path
 
 from . import pagos, views

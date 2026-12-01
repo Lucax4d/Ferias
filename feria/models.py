@@ -1,3 +1,5 @@
+"""Modelos del negocio: ubicaciones, vendedores, puestos, productos y reseñas."""
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -6,6 +8,7 @@ from django.db.models import Max
 
 
 class Ubicacion(models.Model):
+    """Lugar físico donde se realiza una feria."""
     nombre = models.CharField(max_length=100)
     direccion = models.CharField(max_length=200)
     imagen = models.ImageField(upload_to='ubicaciones', blank=True, null=True)
@@ -15,6 +18,7 @@ class Ubicacion(models.Model):
 
 
 class Vendedor(models.Model):
+    """Datos comerciales de un usuario que vende en la feria."""
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vendedor'
     )
@@ -27,6 +31,7 @@ class Vendedor(models.Model):
 
 
 class Puesto(models.Model):
+    """Puesto de un vendedor en una ubicación; el número se asigna solo."""
     vendedor = models.ForeignKey(Vendedor, on_delete=models.CASCADE, related_name='puestos')
     ubicacion = models.ForeignKey(Ubicacion, on_delete=models.PROTECT, related_name='puestos')
     nombre = models.CharField(max_length=100)
@@ -56,6 +61,7 @@ class Puesto(models.Model):
 
 
 class Producto(models.Model):
+    """Producto a la venta: categoría, unidad, precio, oferta, stock e imagen."""
     UNIDAD = 'un'
     KILO = 'kg'
     UNIDADES = [(UNIDAD, 'Por unidad'), (KILO, 'Por kilo')]
@@ -79,7 +85,7 @@ class Producto(models.Model):
     activo = models.BooleanField(default=True)
     descripcion = models.TextField(blank=True)
     # Imagen de portada opcional (requiere la librería Pillow)
-    portada = models.ImageField(upload_to='portadas', blank=True, null=True)
+    portada = models.ImageField(upload_to="portadas/productos/", blank=True, null=True)
 
     @property
     def en_oferta(self):
@@ -104,6 +110,7 @@ class Producto(models.Model):
 
 
 class Resena(models.Model):
+    """Reseña de un comprador a un vendedor; una por comprador."""
     CALIFICACIONES = [
         (5, '5 - Excelente'),
         (4, '4 - Muy bueno'),

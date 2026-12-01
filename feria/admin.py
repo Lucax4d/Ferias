@@ -1,3 +1,5 @@
+"""Registro de los modelos de feria en el panel administrativo."""
+
 from django.contrib import admin
 
 # Register your models here.

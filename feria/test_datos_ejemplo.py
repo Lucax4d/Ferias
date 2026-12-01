@@ -1,3 +1,5 @@
+"""Pruebas de los datos de ejemplo con imágenes."""
+
 import tempfile
 from io import StringIO
 

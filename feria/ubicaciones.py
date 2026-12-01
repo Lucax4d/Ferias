@@ -1,3 +1,5 @@
+"""Vistas del CRUD de ubicaciones, solo para el administrador."""
+
 from django import forms
 from django.contrib import messages
 from django.db.models import ProtectedError
@@ -11,12 +13,14 @@ from .models import Ubicacion
 
 
 class UbicacionForm(forms.ModelForm):
+    """Formulario de ubicaciones."""
     class Meta:
         model = Ubicacion
         fields = ('nombre', 'direccion', 'imagen')
 
 
 def ubicacion_lista(request):
+    """Lista pública de ubicaciones."""
     return render(request, 'feria/ubicacion_lista.html', {
         'ubicaciones': Ubicacion.objects.all(),
         'es_admin': rol_de(request.user) == Perfil.ADMIN,
@@ -25,6 +29,7 @@ def ubicacion_lista(request):
 
 @solo_admin
 def ubicacion_crear(request):
+    """Crea una ubicación (solo administrador)."""
     if request.method == 'POST':
         form = UbicacionForm(request.POST, request.FILES)
         if form.is_valid():
@@ -38,6 +43,7 @@ def ubicacion_crear(request):
 
 @solo_admin
 def ubicacion_editar(request, pk):
+    """Edita una ubicación (solo administrador)."""
     ubicacion = get_object_or_404(Ubicacion, pk=pk)
     if request.method == 'POST':
         form = UbicacionForm(request.POST, request.FILES, instance=ubicacion)
@@ -52,6 +58,7 @@ def ubicacion_editar(request, pk):
 
 @solo_admin
 def ubicacion_eliminar(request, pk):
+    """Elimina una ubicación; si tiene puestos o eventos, no se puede."""
     ubicacion = get_object_or_404(Ubicacion, pk=pk)
     if request.method == 'POST':
         try:

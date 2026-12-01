@@ -1,3 +1,5 @@
+"""Rutas de la app usuarios."""
+
 from django.urls import path
 
 from . import views

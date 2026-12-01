@@ -1,3 +1,5 @@
+"""Pruebas de categorías y búsqueda en el catálogo."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse

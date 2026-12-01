@@ -1,3 +1,5 @@
+"""Pruebas de permisos del CRUD de puestos y productos."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse

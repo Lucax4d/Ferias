@@ -1,3 +1,5 @@
+"""Pruebas del catálogo, el detalle y la carga de imágenes."""
+
 import tempfile
 from io import BytesIO
 

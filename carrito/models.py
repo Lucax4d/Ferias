@@ -1,3 +1,5 @@
+"""Modelos del carrito, las órdenes y sus detalles."""
+
 from django.db import models
 
 from django.conf import settings
@@ -5,6 +7,7 @@ from django.db import models
 from feria.models import Producto
 
 class Carrito(models.Model):
+    """Carrito de compras de un usuario."""
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="carrito"
     )
@@ -14,6 +17,7 @@ class Carrito(models.Model):
         return f"Carrito de {self.user.username}"
 
 class ItemCarrito(models.Model):
+    """Producto y cantidad dentro de un carrito."""
     carrito = models.ForeignKey(Carrito, on_delete=models.CASCADE, related_name="items")
     producto = models.ForeignKey(Producto, on_delete=models.CASCADE)
     cantidad = models.PositiveIntegerField(default=1)
@@ -27,6 +31,7 @@ class ItemCarrito(models.Model):
         return f"{self.cantidad} x {self.producto.nombre}"
 
 class Orden(models.Model):
+    """Orden de compra con su estado y los datos del pago."""
     PENDIENTE = "pendiente"
     PAGADA = "pagada"
     RECHAZADA = "rechazada"
@@ -49,6 +54,7 @@ class Orden(models.Model):
         return f"Orden {self.buy_order} ({self.get_estado_display()})"
 
 class DetalleOrden(models.Model):
+    """Línea de una orden: copia el nombre, el precio y la unidad al comprar."""
     orden = models.ForeignKey(Orden, on_delete=models.CASCADE, related_name="detalles")
     producto = models.ForeignKey(Producto, on_delete=models.SET_NULL, null=True)
     nombre_producto = models.CharField(max_length=100)

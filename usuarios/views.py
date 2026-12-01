@@ -1,3 +1,5 @@
+"""Registro, inicio y cierre de sesión, perfil propio y cambio de contraseña."""
+
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
@@ -20,6 +22,7 @@ from .models import Perfil
 
 
 def registro(request):
+    """Registra un usuario nuevo; siempre queda como Usuario General."""
     if request.user.is_authenticated:
         return redirect('inicio')
     if request.method == 'POST':
@@ -35,6 +38,7 @@ def registro(request):
 
 
 def iniciar_sesion(request):
+    """Inicia sesión y valida que el next sea un destino seguro."""
     if request.user.is_authenticated:
         return redirect('inicio')
     siguiente = request.POST.get('next') or request.GET.get('next') or ''
@@ -54,6 +58,7 @@ def iniciar_sesion(request):
 
 @require_POST
 def cerrar_sesion(request):
+    """Cierra la sesión; solo acepta POST."""
     logout(request)
     messages.info(request, 'Sesión cerrada.')
     return redirect('login')
@@ -61,6 +66,7 @@ def cerrar_sesion(request):
 
 @login_required
 def perfil(request):
+    """Perfil propio: datos, foto, estadísticas, eventos y panel de vendedor."""
     user = request.user
     perfil_obj, _ = Perfil.objects.get_or_create(user=user)
     if request.method == 'POST':
@@ -99,6 +105,7 @@ def perfil(request):
 
 
 class CambiarClaveView(SuccessMessageMixin, PasswordChangeView):
+    """Cambio de contraseña con aviso de confirmación."""
     template_name = 'usuarios/cambiar_clave.html'
     success_url = reverse_lazy('perfil')
     success_message = 'Contraseña actualizada.'

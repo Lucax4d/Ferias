@@ -1,3 +1,5 @@
+"""Vistas del carrito y de las órdenes."""
+
 import uuid
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -13,11 +15,13 @@ from .models import Carrito, DetalleOrden, ItemCarrito, Orden
 
 
 def _carrito_de(user):
+    """Entrega el carrito del usuario y lo crea si no existe."""
     carrito, _ = Carrito.objects.get_or_create(user=user)
     return carrito
 
 
 def _ordenes_visibles(user):
+    """El administrador ve todas las órdenes; los demás, solo las suyas."""
     if rol_de(user) == Perfil.ADMIN:
         return Orden.objects.all()
     return Orden.objects.filter(user=user)
@@ -25,6 +29,7 @@ def _ordenes_visibles(user):
 
 @login_required
 def ver_carrito(request):
+    """Muestra el carrito con subtotales y total al precio final."""
     carrito = _carrito_de(request.user)
     items = list(carrito.items.select_related('producto__puesto'))
     for item in items:
@@ -36,6 +41,7 @@ def ver_carrito(request):
 @login_required
 @require_POST
 def agregar(request, producto_id):
+    """Agrega un producto al carrito sin superar el stock."""
     producto = get_object_or_404(Producto, pk=producto_id, activo=True)
     if producto.stock < 1:
         messages.error(request, f'{producto.nombre} no tiene stock.')
@@ -57,6 +63,7 @@ def agregar(request, producto_id):
 @login_required
 @require_POST
 def quitar(request, item_id):
+    """Quita un ítem del carrito."""
     item = get_object_or_404(ItemCarrito, pk=item_id, carrito__user=request.user)
     item.delete()
     messages.info(request, 'Producto quitado del carrito.')
@@ -66,6 +73,7 @@ def quitar(request, item_id):
 @login_required
 @require_POST
 def crear_orden(request):
+    """Crea una orden pendiente con el precio final leído de la base."""
     carrito = _carrito_de(request.user)
     items = list(carrito.items.select_related('producto'))
     if not items:
@@ -98,12 +106,14 @@ def crear_orden(request):
 
 @login_required
 def orden_lista(request):
+    """Lista las órdenes visibles para el usuario."""
     ordenes = _ordenes_visibles(request.user).select_related('user').order_by('-creada')
     return render(request, 'carrito/orden_lista.html', {'ordenes': ordenes})
 
 
 @login_required
 def orden_detalle(request, pk):
+    """Detalle de una orden visible para el usuario."""
     orden = get_object_or_404(_ordenes_visibles(request.user), pk=pk)
     return render(request, 'carrito/orden_detalle.html', {
         'orden': orden,
@@ -114,6 +124,7 @@ def orden_detalle(request, pk):
 @login_required
 @require_POST
 def incrementar_item(request, item_id):
+    """Suma una unidad a un ítem del carrito, hasta el stock."""
     item = get_object_or_404(
         ItemCarrito.objects.select_related('producto'), pk=item_id, carrito__user=request.user
     )
@@ -128,6 +139,7 @@ def incrementar_item(request, item_id):
 @login_required
 @require_POST
 def disminuir_item(request, item_id):
+    """Resta una unidad a un ítem; la cantidad mínima es 1."""
     item = get_object_or_404(ItemCarrito, pk=item_id, carrito__user=request.user)
     if item.cantidad > 1:
         item.cantidad -= 1
