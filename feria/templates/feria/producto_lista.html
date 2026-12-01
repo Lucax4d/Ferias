@@ -1,42 +1,157 @@
 {% extends 'base.html' %}
-{% block titulo %}Productos{% endblock %}
+{% block titulo %}Administración de Productos{% endblock %}
+
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1>Productos</h1>
-  {% if puede_crear %}
-    <a class="btn btn-success" href="{% url 'producto_crear' %}">Nuevo producto</a>
-  {% endif %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+  <div>
+    <h1 class="fw-bold mb-1">Gestión de Productos</h1>
+    <p class="text-muted mb-0">Panel de inventario, precios, disponibilidad y control de catálogo</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary rounded-3" href="{% url 'producto_catalogo' %}">
+      <i class="bi bi-eye me-1"></i> Ver catálogo público
+    </a>
+    {% if puede_crear %}
+      <a class="btn btn-success rounded-3 px-3" href="{% url 'producto_crear' %}">
+        <i class="bi bi-plus-lg me-1"></i> Nuevo producto
+      </a>
+    {% endif %}
+  </div>
 </div>
-<table class="table table-striped">
-  <thead>
-    <tr><th>Producto</th><th>Puesto</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th><th></th></tr>
-  </thead>
-  <tbody>
-    {% for p in productos %}
-      <tr>
-        <td>{{ p.nombre }}</td>
-        <td>{{ p.puesto.nombre }} ({{ p.puesto.vendedor.nombre_comercial }})</td>
-        <td>{% include 'feria/_precio.html' with producto=p %}</td>
-        <td>{{ p.stock }}</td>
-        <td>{% if p.activo %}Activo{% else %}Inactivo{% endif %}</td>
-        <td>
-          {% if user.is_authenticated and p.activo and p.stock > 0 %}
-            <form method="post" action="{% url 'agregar_al_carrito' p.pk %}" class="d-inline">
-              {% csrf_token %}
-              <button class="btn btn-sm btn-success">Agregar</button>
-            </form>
+
+{% if poco_stock_count or agotados_count %}
+  <div class="alert alert-warning rounded-4 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" role="alert">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+      <div>
+        <div class="fw-bold">Alertas de stock en tus productos</div>
+        <div class="small">
+          {% if poco_stock_count %}
+            <strong>{{ poco_stock_count }}</strong> producto{{ poco_stock_count|pluralize:"s" }} con poco stock (≤ {{ umbral_stock }}).
           {% endif %}
-        </td>
-        <td class="text-end">
-          {% if p.pk in gestionables %}
-            <a class="btn btn-sm btn-outline-primary" href="{% url 'producto_editar' p.pk %}">Editar</a>
-            <a class="btn btn-sm btn-outline-danger" href="{% url 'producto_eliminar' p.pk %}">Eliminar</a>
+          {% if agotados_count %}
+            <strong>{{ agotados_count }}</strong> producto{{ agotados_count|pluralize:"s" }} agotado{{ agotados_count|pluralize:"s" }} (0).
           {% endif %}
-        </td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="7">Aún no hay productos.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+        </div>
+      </div>
+    </div>
+    <span class="badge bg-dark text-warning rounded-3 px-3 py-2">Umbral: ≤ {{ umbral_stock }}</span>
+  </div>
+{% endif %}
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+    <span class="fw-semibold text-dark">
+      <i class="bi bi-box-seam-fill text-success me-2"></i>Inventario registrado ({{ productos|length }})
+    </span>
+    <span class="badge bg-light text-dark border rounded-3">Vista administrativa</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light text-muted small text-uppercase">
+        <tr>
+          <th class="ps-4">Producto</th>
+          <th>Categoría</th>
+          <th>Puesto / Vendedor</th>
+          <th>Precio</th>
+          <th>Stock</th>
+          <th>Estado</th>
+          <th class="text-end pe-4">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in productos %}
+          <tr class="{% if p.activo and p.stock > 0 and p.stock <= umbral_stock %}table-warning bg-opacity-25{% endif %}">
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                {% if p.portada %}
+                  <img src="{{ p.portada.url }}" alt="{{ p.nombre }}"
+                       class="rounded-3 border object-fit-cover flex-shrink-0"
+                       style="width: 52px; height: 52px;">
+                {% else %}
+                  <div class="rounded-3 border bg-light d-flex align-items-center justify-content-center text-muted flex-shrink-0"
+                       style="width: 52px; height: 52px;">
+                    <i class="bi bi-image fs-5"></i>
+                  </div>
+                {% endif %}
+                <div>
+                  <div class="fw-bold text-dark">
+                    {{ p.nombre }}
+                    {% if p.activo and p.stock > 0 and p.stock <= umbral_stock %}
+                      <span class="badge bg-warning text-dark rounded-3 ms-1">Poco stock</span>
+                    {% endif %}
+                  </div>
+                  <div class="small text-muted">ID #{{ p.pk }} · {{ p.get_unidad_display }}</div>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <span class="badge bg-light text-dark border rounded-3">{{ p.get_categoria_display }}</span>
+            </td>
+
+            <td>
+              <div class="fw-medium text-dark">{{ p.puesto.nombre }}</div>
+              <div class="small text-muted">{{ p.puesto.vendedor.nombre_comercial }}</div>
+            </td>
+
+            <td>
+              {% include 'feria/_precio.html' with producto=p %}
+              {% if p.en_oferta %}
+                <div><span class="badge bg-danger bg-opacity-10 text-danger rounded-3">Oferta -{{ p.descuento }}%</span></div>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if p.stock == 0 %}
+                <span class="badge bg-danger rounded-3">Sin stock (0)</span>
+              {% elif p.stock <= umbral_stock %}
+                <span class="badge bg-warning text-dark rounded-3">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Poco stock ({{ p.stock }})
+                </span>
+              {% else %}
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-3">
+                  {{ p.stock }} disp.
+                </span>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if p.activo %}
+                <span class="badge bg-success rounded-3"><i class="bi bi-check-circle me-1"></i>Activo</span>
+              {% else %}
+                <span class="badge bg-secondary rounded-3"><i class="bi bi-pause-circle me-1"></i>Inactivo</span>
+              {% endif %}
+            </td>
+
+            <td class="text-end pe-4">
+              <div class="d-inline-flex gap-1">
+                {% if p.activo %}
+                  <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'producto_detalle' p.pk %}" title="Ver detalle">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                {% endif %}
+                {% if p.pk in gestionables %}
+                  <a class="btn btn-sm btn-outline-primary rounded-3" href="{% url 'producto_editar' p.pk %}">
+                    <i class="bi bi-pencil-square me-1"></i>Editar
+                  </a>
+                  <a class="btn btn-sm btn-outline-danger rounded-3" href="{% url 'producto_eliminar' p.pk %}">
+                    <i class="bi bi-trash3 me-1"></i>Eliminar
+                  </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              Aún no hay productos registrados.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}

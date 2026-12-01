@@ -1,10 +1,23 @@
 {% extends 'base.html' %}
-{% block titulo %}Redirigiendo a Webpay{% endblock %}
+{% block titulo %}Redirigiendo a pago{% endblock %}
+
 {% block contenido %}
-<p>Redirigiendo a Webpay...</p>
-<form id="webpay" method="post" action="{{ url }}">
-  <input type="hidden" name="token_ws" value="{{ token }}">
-  <noscript><button class="btn btn-success">Continuar al pago</button></noscript>
-</form>
-<script>document.getElementById('webpay').submit();</script>
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center">
+      <div class="spinner-border text-success mb-3 mx-auto" role="status">
+        <span class="visually-hidden">Cargando...</span>
+      </div>
+      <h3 class="fw-bold mb-2">Redirigiendo a Webpay</h3>
+      <p class="text-muted mb-4">Si no avanza automáticamente, presiona el botón para continuar.</p>
+      {% if url and token %}
+        <form id="formWebpay" method="post" action="{{ url }}">
+          <input type="hidden" name="token_ws" value="{{ token }}">
+          <button type="submit" class="btn btn-success rounded-3 px-4 fw-semibold">Continuar al pago</button>
+        </form>
+        <script>document.getElementById('formWebpay').submit();</script>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}

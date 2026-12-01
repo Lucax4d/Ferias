@@ -1,13 +1,50 @@
 {% extends 'base.html' %}
 {% block titulo %}Ofertas{% endblock %}
+
 {% block contenido %}
-<h1 class="mb-1"><i class="bi bi-tag-fill text-danger"></i> Ofertas</h1>
-<p class="text-muted mb-4">Productos con precio rebajado de los vendedores de la feria.</p>
-<div class="d-flex flex-wrap justify-content-center">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="fw-bold mb-1"><i class="bi bi-tag-fill text-warning me-2"></i>Ofertas de la feria</h1>
+    <p class="text-muted mb-0">Productos con rebaja activa</p>
+  </div>
+  <span class="badge bg-warning text-dark rounded-3 px-3 py-2 fs-6">{{ productos|length }} en oferta</span>
+</div>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
   {% for p in productos %}
-    {% include 'feria/_tarjeta_producto.html' with producto=p %}
+    <div class="col">
+      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
+        <a href="{% url 'producto_detalle' p.pk %}" class="text-decoration-none">
+          <div class="position-relative bg-light" style="aspect-ratio: 1 / 1;">
+            {% if p.portada %}
+              <img src="{{ p.portada.url }}" alt="{{ p.nombre }}" class="w-100 h-100 object-fit-cover">
+            {% else %}
+              <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted"><i class="bi bi-image fs-1"></i></div>
+            {% endif %}
+            <span class="position-absolute top-0 start-0 m-2 badge bg-danger rounded-3 shadow-sm">-{{ p.descuento }}%</span>
+          </div>
+        </a>
+        <div class="card-body p-3 d-flex flex-column">
+          <h5 class="fw-bold mb-1"><a href="{% url 'producto_detalle' p.pk %}" class="text-decoration-none text-dark">{{ p.nombre }}</a></h5>
+          <div class="small text-muted mb-3">{{ p.puesto.nombre }} · {{ p.puesto.vendedor.nombre_comercial }}</div>
+          <div class="mt-auto">
+            <div class="fs-5 mb-3">{% include 'feria/_precio.html' with producto=p %}</div>
+            {% if user.is_authenticated and p.stock > 0 %}
+              <form method="post" action="{% url 'agregar_al_carrito' p.pk %}" class="m-0">
+                {% csrf_token %}
+                <button class="btn btn-success btn-sm w-100 rounded-3 py-2 fw-medium">
+                  <i class="bi bi-cart-plus me-1"></i> Agregar al carrito
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
   {% empty %}
-    <p class="text-muted">Por ahora no hay ofertas.</p>
+    <div class="col-12">
+      <div class="alert alert-light border rounded-4 text-center py-5">No hay ofertas activas en este momento.</div>
+    </div>
   {% endfor %}
 </div>
 {% endblock %}

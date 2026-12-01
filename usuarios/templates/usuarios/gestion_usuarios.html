@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block titulo %}Gestión de Cuentas y Roles{% endblock %}
+
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="fw-bold mb-1">Cuentas y Roles</h1>
+    <p class="text-muted mb-0">Revisa los usuarios registrados y asigna o quita permisos</p>
+  </div>
+  <span class="badge bg-success rounded-3 px-3 py-2 fs-6">
+    Total: {{ usuarios|length }} cuentas
+  </span>
+</div>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+  {% for u in usuarios %}
+    <div class="col">
+      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
+        <!-- Cabecera con foto de perfil -->
+        <div class="bg-success bg-opacity-10 p-3 d-flex flex-column align-items-center text-center position-relative">
+          {% if u.is_superuser %}
+            <span class="position-absolute top-0 end-0 m-2 badge bg-dark rounded-3">Superusuario</span>
+          {% endif %}
+
+          {% if u.perfil.foto %}
+            <img src="{{ u.perfil.foto.url }}" alt="{{ u.username }}"
+                 class="rounded-4 shadow-sm object-fit-cover mb-2"
+                 style="width: 84px; height: 84px;">
+          {% else %}
+            <div class="rounded-4 bg-white shadow-sm d-flex align-items-center justify-content-center mb-2"
+                 style="width: 84px; height: 84px;">
+              <i class="bi bi-person-fill text-success" style="font-size: 2.5rem;"></i>
+            </div>
+          {% endif %}
+
+          <h5 class="fw-bold mb-0">{{ u.username }}</h5>
+          <span class="text-muted small">{{ u.email|default:"Sin correo" }}</span>
+        </div>
+
+        <div class="card-body d-flex flex-column p-3">
+          <!-- Insignia de rol actual -->
+          <div class="mb-3 text-center">
+            {% if u.perfil.rol == 'admin' or u.is_superuser %}
+              <span class="badge bg-danger rounded-3 px-3 py-1">
+                <i class="bi bi-shield-lock-fill me-1"></i> Administrador
+              </span>
+            {% elif u.perfil.rol == 'vendedor' %}
+              <span class="badge bg-primary rounded-3 px-3 py-1">
+                <i class="bi bi-shop me-1"></i> Vendedor
+              </span>
+            {% else %}
+              <span class="badge bg-secondary rounded-3 px-3 py-1">
+                <i class="bi bi-person me-1"></i> Usuario General
+              </span>
+            {% endif %}
+          </div>
+
+          <div class="small text-muted mb-3">
+            <div><i class="bi bi-calendar3 me-1"></i> Registro: {{ u.date_joined|date:"d/m/Y" }}</div>
+            {% if u.vendedor %}
+              <div class="text-success fw-medium mt-1">
+                <i class="bi bi-shop-window me-1"></i> {{ u.vendedor.nombre_comercial }}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Formulario para cambiar/quitar rol -->
+          <div class="mt-auto pt-2 border-top">
+            {% if u == request.user %}
+              <div class="text-center small text-muted py-1">
+                <i class="bi bi-check-circle-fill text-success me-1"></i> Tu cuenta actual
+              </div>
+            {% else %}
+              <form method="post" action="{% url 'cambiar_rol_usuario' u.pk %}" class="d-flex flex-column gap-2">
+                {% csrf_token %}
+                <select name="rol" class="form-select form-select-sm rounded-3" aria-label="Seleccionar rol">
+                  {% for valor, etiqueta in roles %}
+                    <option value="{{ valor }}" {% if u.perfil.rol == valor %}selected{% endif %}>
+                      {{ etiqueta }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-success btn-sm rounded-3 w-100 fw-medium">
+                    Guardar rol
+                  </button>
+                  {% if u.perfil.rol != 'general' %}
+                    <button type="submit" name="rol" value="general"
+                            class="btn btn-outline-danger btn-sm rounded-3"
+                            title="Quitar rol especial (dejar como Usuario General)">
+                      <i class="bi bi-person-dash"></i>
+                    </button>
+                  {% endif %}
+                </div>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

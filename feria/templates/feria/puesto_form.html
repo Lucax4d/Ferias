@@ -1,16 +1,21 @@
 {% extends 'base.html' %}
 {% load crispy_forms_tags %}
-{% block titulo %}{{ titulo }}{% endblock %}
+{% block titulo %}{{ titulo|default:"Formulario" }}{% endblock %}
+
 {% block contenido %}
 <div class="row justify-content-center">
-  <div class="col-md-6">
-    <h2>{{ titulo }}</h2>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {{ form|crispy }}
-      <button class="btn btn-success">Guardar</button>
-      <a class="btn btn-secondary" href="{% url 'puesto_lista' %}">Cancelar</a>
-    </form>
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+      <h1 class="fw-bold mb-4">{{ titulo|default:"Formulario" }}</h1>
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form|crispy }}
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-success rounded-3 px-4 fw-semibold">Guardar</button>
+          <a class="btn btn-outline-secondary rounded-3 px-4" href="{% url 'puesto_lista' %}">Cancelar</a>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}
