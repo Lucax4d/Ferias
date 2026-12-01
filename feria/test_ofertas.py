@@ -1,3 +1,5 @@
+"""Pruebas de ofertas, precio por kilo y precio final en la orden."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse

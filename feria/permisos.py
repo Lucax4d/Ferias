@@ -1,3 +1,5 @@
+"""Consultas con los puestos y productos que cada usuario puede gestionar."""
+
 from usuarios.models import Perfil
 from usuarios.roles import rol_de
 
@@ -5,6 +7,7 @@ from .models import Producto, Puesto
 
 
 def puestos_gestionables(user):
+    """Puestos que el usuario puede gestionar según su rol."""
     rol = rol_de(user)
     if rol == Perfil.ADMIN:
         return Puesto.objects.all()
@@ -14,6 +17,7 @@ def puestos_gestionables(user):
 
 
 def productos_gestionables(user):
+    """Productos que el usuario puede gestionar según su rol."""
     rol = rol_de(user)
     if rol == Perfil.ADMIN:
         return Producto.objects.all()

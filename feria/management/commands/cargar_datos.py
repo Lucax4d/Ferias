@@ -1,3 +1,5 @@
+"""Comando que carga datos de ejemplo con imágenes."""
+
 import io
 import textwrap
 from datetime import timedelta

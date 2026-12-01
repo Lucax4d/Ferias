@@ -1,3 +1,5 @@
+"""Registro del perfil en el panel administrativo y edición del rol."""
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User

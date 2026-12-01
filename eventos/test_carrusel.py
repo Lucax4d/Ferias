@@ -1,3 +1,5 @@
+"""Pruebas del carrusel de eventos del inicio."""
+
 import tempfile
 from datetime import timedelta
 from io import BytesIO

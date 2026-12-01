@@ -1,3 +1,5 @@
+"""Formularios de registro y de edición del perfil."""
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
@@ -6,6 +8,7 @@ from .models import Perfil
 
 
 class RegistroForm(UserCreationForm):
+    """Registro de usuarios; no permite elegir el rol."""
     email = forms.EmailField(required=True)
 
     class Meta(UserCreationForm.Meta):
@@ -23,6 +26,7 @@ class UsuarioForm(forms.ModelForm):
 
 
 class FotoPerfilForm(forms.ModelForm):
+    """Formulario de la foto de perfil."""
     class Meta:
         model = Perfil
         fields = ('foto',)

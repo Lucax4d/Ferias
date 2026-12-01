@@ -1,3 +1,5 @@
+"""Pruebas de los tipos de evento."""
+
 from datetime import timedelta
 
 from django.contrib.auth.models import User

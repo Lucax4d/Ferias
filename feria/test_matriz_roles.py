@@ -1,3 +1,5 @@
+"""Matriz de acceso: cada tipo de usuario contra cada URL."""
+
 from io import StringIO
 
 from django.contrib.auth.models import User

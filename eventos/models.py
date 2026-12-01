@@ -1,3 +1,5 @@
+"""Modelos de eventos y de asistencia de los usuarios."""
+
 from django.conf import settings
 from django.db import models
 
@@ -5,6 +7,7 @@ from feria.models import Ubicacion
 
 
 class Evento(models.Model):
+    """Evento de la feria con tipo, fecha, ubicación e imagen."""
     FERIA = 'feria'
     BODEGA = 'bodega'
     TIPOS = [
@@ -29,6 +32,7 @@ class Evento(models.Model):
 
 
 class Asistencia(models.Model):
+    """Inscripción de un usuario a un evento; no se puede repetir."""
     evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name='asistencias')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     creada = models.DateTimeField(auto_now_add=True)

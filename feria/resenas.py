@@ -1,3 +1,5 @@
+"""Reseñas de compradores a vendedores y página pública del vendedor."""
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -25,6 +27,7 @@ def puede_resenar(user, vendedor):
 
 
 def vendedor_detalle(request, pk):
+    """Página pública del vendedor con sus productos y reseñas."""
     vendedor = get_object_or_404(Vendedor, pk=pk)
     resenas = vendedor.resenas.select_related('user')
     resumen = resenas.aggregate(promedio=Avg('calificacion'), total=Count('id'))
@@ -48,6 +51,7 @@ def vendedor_detalle(request, pk):
 @login_required
 @require_POST
 def resena_crear(request, pk):
+    """Publica una reseña si el usuario pagó una compra del vendedor."""
     vendedor = get_object_or_404(Vendedor, pk=pk)
     if not puede_resenar(request.user, vendedor):
         messages.error(request, 'Solo puedes reseñar a vendedores a los que les pagaste una compra.')
@@ -70,6 +74,7 @@ def resena_crear(request, pk):
 @login_required
 @require_POST
 def resena_eliminar(request, pk):
+    """Elimina una reseña; solo su autor o el administrador."""
     resena = get_object_or_404(Resena, pk=pk)
     # La puede borrar su autor o el administrador
     if resena.user_id != request.user.pk and rol_de(request.user) != Perfil.ADMIN:
