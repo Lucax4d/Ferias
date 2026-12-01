@@ -1,53 +1,76 @@
 {% extends 'base.html' %}
-{% load static %}
 {% block titulo %}Eventos{% endblock %}
+
 {% block contenido %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1>Eventos</h1>
-  {% if es_admin %}
-    <a class="btn btn-success" href="{% url 'evento_crear' %}">Nuevo evento</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="fw-bold mb-1">Eventos de la feria</h1>
+    <p class="text-muted mb-0">Actividades, fechas y ubicaciones programadas</p>
+  </div>
+  {% if puede_crear %}
+    <a class="btn btn-success rounded-3 px-3" href="{% url 'evento_crear' %}">
+      <i class="bi bi-plus-lg me-1"></i> Nuevo evento
+    </a>
   {% endif %}
 </div>
-<div class="row g-3">
-  {% for e in eventos %}
-    <div class="col-md-4">
-      <div class="card h-100 shadow-sm">
-        {% if e.imagen %}
-          <img src="{{ e.imagen.url }}" class="card-img-top format-img" alt="{{ e.nombre }}">
-        {% else %}
-          <img src="{% static 'feria/evento_por_defecto.svg' %}" class="card-img-top format-img" alt="Evento sin imagen">
-        {% endif %}
-        <div class="card-body">
-          <span class="badge bg-warning text-dark mb-2">{{ e.get_tipo_display }}</span>
-          <h5 class="card-title">{{ e.nombre }}</h5>
-          <p class="text-muted small">{{ e.descripcion }}</p>
-          <p class="mb-1"><i class="bi bi-calendar-event"></i> {{ e.fecha|date:"d/m/Y H:i" }}</p>
-          <p class="mb-1"><i class="bi bi-geo-alt"></i> {{ e.ubicacion.nombre }}</p>
-          <p class="mb-0"><i class="bi bi-people"></i> {{ e.total }} asistente{{ e.total|pluralize }}</p>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+  {% for ev in eventos %}
+    <div class="col">
+      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
+        <div class="position-relative bg-success bg-opacity-10 d-flex align-items-center justify-content-center" style="aspect-ratio: 16 / 10;">
+          {% if ev.portada %}
+            <img src="{{ ev.portada.url }}" alt="{{ ev.titulo }}" class="w-100 h-100 object-fit-cover">
+          {% elif ev.imagen %}
+            <img src="{{ ev.imagen.url }}" alt="{{ ev.titulo }}" class="w-100 h-100 object-fit-cover">
+          {% else %}
+            <i class="bi bi-calendar-event text-success" style="font-size: 3rem;"></i>
+          {% endif %}
+          <span class="position-absolute top-0 start-0 m-2 badge bg-dark rounded-3 shadow-sm">
+            {{ ev.fecha|date:"d/m/Y H:i" }}
+          </span>
         </div>
-        <div class="card-footer bg-white d-flex gap-2 flex-wrap">
-          {% if user.is_authenticated %}
-            {% if e.pk in asistire %}
-              <form method="post" action="{% url 'cancelar_asistencia' e.pk %}">
-                {% csrf_token %}
-                <button class="btn btn-sm btn-outline-secondary">Cancelar asistencia</button>
-              </form>
-            {% else %}
-              <form method="post" action="{% url 'asistir' e.pk %}">
-                {% csrf_token %}
-                <button class="btn btn-sm btn-success">Asistiré</button>
-              </form>
+
+        <div class="card-body d-flex flex-column p-4">
+          <h5 class="card-title fw-bold mb-2">{{ ev.titulo }}</h5>
+          {% if ev.ubicacion %}
+            <div class="small text-muted mb-2">
+              <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ ev.ubicacion.nombre }}
+            </div>
+          {% endif %}
+          {% if ev.descripcion %}
+            <p class="small text-muted mb-3">{{ ev.descripcion|truncatechars:140 }}</p>
+          {% endif %}
+
+          <div class="mt-auto pt-3 border-top d-flex flex-wrap gap-2">
+            {% if user.is_authenticated %}
+              {% if ev.pk in asistencias_ids %}
+                <form method="post" action="{% url 'cancelar_asistencia' ev.pk %}" class="m-0">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-warning text-dark rounded-3">Cancelar asistencia</button>
+                </form>
+              {% else %}
+                <form method="post" action="{% url 'asistir' ev.pk %}" class="m-0">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-success rounded-3">Asistir</button>
+                </form>
+              {% endif %}
             {% endif %}
-          {% endif %}
-          {% if es_admin %}
-            <a class="btn btn-sm btn-outline-primary" href="{% url 'evento_editar' e.pk %}">Editar</a>
-            <a class="btn btn-sm btn-outline-danger" href="{% url 'evento_eliminar' e.pk %}">Eliminar</a>
-          {% endif %}
+
+            {% if ev.pk in gestionables %}
+              <a class="btn btn-sm btn-outline-primary rounded-3" href="{% url 'evento_editar' ev.pk %}">Editar</a>
+              <a class="btn btn-sm btn-outline-danger rounded-3" href="{% url 'evento_eliminar' ev.pk %}">Eliminar</a>
+            {% endif %}
+          </div>
         </div>
       </div>
     </div>
   {% empty %}
-    <p class="text-muted">Aún no hay eventos.</p>
+    <div class="col-12">
+      <div class="alert alert-light border rounded-4 text-center py-5">
+        Aún no hay eventos registrados.
+      </div>
+    </div>
   {% endfor %}
 </div>
 {% endblock %}

@@ -66,6 +66,6 @@ def ubicacion_eliminar(request, pk):
         except ProtectedError:
             messages.error(request, 'No se puede eliminar: tiene puestos o eventos asociados.')
             return redirect('ubicacion_lista')
-        messages.success(request, 'Ubicación eliminada.')
+        messages.error(request, 'Ubicación eliminada.')
         return redirect('ubicacion_lista')
     return render(request, 'feria/ubicacion_confirmar_eliminar.html', {'ubicacion': ubicacion})

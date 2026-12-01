@@ -11,6 +11,8 @@ from feria.models import Producto
 from usuarios.models import Perfil
 from usuarios.roles import rol_de
 
+from auditoria.models import RegistroAuditoria
+from auditoria.utils import registrar_auditoria
 from .models import Carrito, DetalleOrden, ItemCarrito, Orden
 
 
@@ -66,7 +68,7 @@ def quitar(request, item_id):
     """Quita un ítem del carrito."""
     item = get_object_or_404(ItemCarrito, pk=item_id, carrito__user=request.user)
     item.delete()
-    messages.info(request, 'Producto quitado del carrito.')
+    messages.error(request, 'Producto quitado del carrito.')
     return redirect('ver_carrito')
 
 
@@ -100,6 +102,7 @@ def crear_orden(request):
             )
             for i in items
         ])
+    registrar_auditoria(request, RegistroAuditoria.ORDEN, 'Órdenes', f'Creó la orden {orden.buy_order} por ${orden.total}.', objeto_id=orden.pk)
     messages.success(request, 'Orden creada. Queda pendiente de pago.')
     return redirect('orden_detalle', pk=orden.pk)
 
