@@ -7,6 +7,10 @@ from feria.models import Ubicacion
 
 
 class Evento(models.Model):
+    class Meta:
+        verbose_name = "Evento"
+        verbose_name_plural = "Eventos"
+
     """Evento de la feria con tipo, fecha, ubicación e imagen."""
     FERIA = 'feria'
     BODEGA = 'bodega'
@@ -32,6 +36,10 @@ class Evento(models.Model):
 
 
 class Asistencia(models.Model):
+    class Meta:
+        verbose_name = "Asistencia"
+        verbose_name_plural = "Asistencias"
+
     """Inscripción de un usuario a un evento; no se puede repetir."""
     evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name='asistencias')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)

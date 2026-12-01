@@ -5,6 +5,10 @@ from django.db import models
 
 
 class RegistroAuditoria(models.Model):
+    class Meta:
+        verbose_name = "Registro de auditoría"
+        verbose_name_plural = "Registros de auditoría"
+
     """Guarda cada movimiento relevante realizado en la plataforma."""
 
     CREAR = 'crear'

@@ -7,6 +7,10 @@ from django.db import models
 from feria.models import Producto
 
 class Carrito(models.Model):
+    class Meta:
+        verbose_name = "Carrito"
+        verbose_name_plural = "Carritos"
+
     """Carrito de compras de un usuario."""
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="carrito"
@@ -17,6 +21,10 @@ class Carrito(models.Model):
         return f"Carrito de {self.user.username}"
 
 class ItemCarrito(models.Model):
+    class Meta:
+        verbose_name = "Ítem de carrito"
+        verbose_name_plural = "Ítems de carrito"
+
     """Producto y cantidad dentro de un carrito."""
     carrito = models.ForeignKey(Carrito, on_delete=models.CASCADE, related_name="items")
     producto = models.ForeignKey(Producto, on_delete=models.CASCADE)
@@ -31,6 +39,10 @@ class ItemCarrito(models.Model):
         return f"{self.cantidad} x {self.producto.nombre}"
 
 class Orden(models.Model):
+    class Meta:
+        verbose_name = "Orden"
+        verbose_name_plural = "Órdenes"
+
     """Orden de compra con su estado y los datos del pago."""
     PENDIENTE = "pendiente"
     PAGADA = "pagada"
@@ -54,6 +66,10 @@ class Orden(models.Model):
         return f"Orden {self.buy_order} ({self.get_estado_display()})"
 
 class DetalleOrden(models.Model):
+    class Meta:
+        verbose_name = "Detalle de orden"
+        verbose_name_plural = "Detalles de orden"
+
     """Línea de una orden: copia el nombre, el precio y la unidad al comprar."""
     orden = models.ForeignKey(Orden, on_delete=models.CASCADE, related_name="detalles")
     producto = models.ForeignKey(Producto, on_delete=models.SET_NULL, null=True)
