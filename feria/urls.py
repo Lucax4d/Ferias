@@ -1,3 +1,5 @@
+"""Rutas de la app feria."""
+
 from django.urls import path
 
 from . import resenas, ubicaciones, views

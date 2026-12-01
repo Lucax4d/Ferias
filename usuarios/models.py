@@ -1,7 +1,10 @@
+"""Perfil del usuario: rol y foto."""
+
 from django.conf import settings
 from django.db import models
 
 class Perfil(models.Model):
+    """Perfil de un usuario: su rol y su foto."""
     ADMIN = "admin"
     GENERAL = "general"
     VENDEDOR = "vendedor"

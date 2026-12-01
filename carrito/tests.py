@@ -1,3 +1,5 @@
+"""Pruebas del carrito, el stock y las órdenes."""
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse

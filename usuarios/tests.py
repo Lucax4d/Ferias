@@ -1,3 +1,5 @@
+"""Pruebas del perfil, el decorador de roles y los permisos."""
+
 from django.contrib.auth.models import AnonymousUser, User
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse

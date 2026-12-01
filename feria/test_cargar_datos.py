@@ -1,3 +1,5 @@
+"""Pruebas del comando de datos de ejemplo."""
+
 from io import StringIO
 
 from django.contrib.auth.models import User

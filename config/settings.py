@@ -8,6 +8,11 @@ from pathlib import Path
 from django.contrib.messages import constants as message_constants
 
 from dotenv import load_dotenv
+from django.contrib.messages import constants as message_constants
+
+MESSAGE_TAGS = {
+    message_constants.ERROR: 'danger',
+}
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -117,3 +122,6 @@ SILENCED_SYSTEM_CHECKS = ['mail.E001']
 # Formularios con estilo Bootstrap 5 (django-crispy-forms)
 CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap5'
 CRISPY_TEMPLATE_PACK = 'bootstrap5'
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"

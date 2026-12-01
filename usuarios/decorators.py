@@ -1,3 +1,5 @@
+"""Decorador que restringe una vista según el rol."""
+
 from functools import wraps
 
 from django.contrib.auth.views import redirect_to_login
@@ -8,6 +10,7 @@ from .roles import rol_de
 
 
 def rol_requerido(*roles_permitidos):
+    """Restringe una vista a ciertos roles: login si no hay sesión, 403 si no tiene el rol."""
     def decorador(vista):
         @wraps(vista)
         def envoltura(request, *args, **kwargs):

@@ -1,3 +1,5 @@
+"""Pruebas del perfil propio y el cambio de contraseña."""
+
 import tempfile
 from io import BytesIO
 

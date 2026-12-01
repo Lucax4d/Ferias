@@ -1,3 +1,5 @@
+"""Formularios de puestos, productos y reseñas."""
+
 from django import forms
 
 from .models import Producto, Puesto, Resena
@@ -5,6 +7,7 @@ from .permisos import puestos_gestionables
 
 
 class PuestoForm(forms.ModelForm):
+    """Formulario de puestos; el número no se ingresa."""
     class Meta:
         model = Puesto
         # El número del puesto lo asigna el sistema, no se ingresa a mano
@@ -17,6 +20,7 @@ class PuestoForm(forms.ModelForm):
 
 
 class ProductoForm(forms.ModelForm):
+    """Formulario de productos limitado a los puestos propios."""
     class Meta:
         model = Producto
         fields = (
@@ -33,6 +37,7 @@ class ProductoForm(forms.ModelForm):
 
 
 class ResenaForm(forms.ModelForm):
+    """Formulario de reseñas: calificación y comentario."""
     class Meta:
         model = Resena
         fields = ('calificacion', 'comentario')

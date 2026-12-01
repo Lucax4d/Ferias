@@ -1,3 +1,5 @@
+"""Vistas del pago con Webpay: iniciar, retorno y resultado."""
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -18,6 +20,7 @@ from .views import _ordenes_visibles
 @login_required
 @require_POST
 def iniciar_pago(request, pk):
+    """Crea la transacción en Webpay y redirige al formulario de pago."""
     # Solo el dueño paga su orden (ni siquiera el administrador paga las ajenas).
     orden = get_object_or_404(Orden, pk=pk, user=request.user)
     if orden.estado != Orden.PENDIENTE:
@@ -39,6 +42,7 @@ def iniciar_pago(request, pk):
 
 @csrf_exempt  # Transbank no puede enviar nuestro token CSRF; la autenticidad se valida con commit
 def retorno(request):
+    """Retorno de Webpay: confirma el pago, descuenta el stock y vacía el carrito."""
     datos = request.POST if request.method == 'POST' else request.GET
     token = datos.get('token_ws')
 
@@ -92,5 +96,6 @@ def retorno(request):
 
 @login_required
 def resultado(request, pk):
+    """Muestra si el pago fue aprobado, rechazado o sigue pendiente."""
     orden = get_object_or_404(_ordenes_visibles(request.user), pk=pk)
     return render(request, 'carrito/pago_resultado.html', {'orden': orden})
