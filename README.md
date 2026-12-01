@@ -91,3 +91,7 @@ Flujo: `feature/*` hacia `develop` y entregas estables en `main`.
 | v0.6.0 | Ubicaciones y eventos |
 | v0.7.0 | Datos de ejemplo y validación por rol |
 | v1.0.0 | Entrega |
+
+## Ramas y versiones
+
+La descripción de cada rama y de cada versión está en [docs/RAMAS.md](docs/RAMAS.md).
