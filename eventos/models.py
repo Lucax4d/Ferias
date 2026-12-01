@@ -25,7 +25,7 @@ class Evento(models.Model):
     fecha = models.DateTimeField()
     ubicacion = models.ForeignKey(Ubicacion, on_delete=models.PROTECT, related_name='eventos')
     # Foto opcional que se muestra en el carrusel del inicio
-    imagen = models.ImageField(upload_to='eventos', blank=True, null=True)
+    imagen = models.ImageField(upload_to="portadas/eventos/", blank=True, null=True)
 
     def __str__(self):
         return self.nombre
