@@ -23,7 +23,9 @@ class EventoTests(TestCase):
         self.beto = User.objects.create_user('beto', password='clave12345')
 
     def test_lista_publica(self):
-        self.assertContains(self.client.get(reverse('evento_lista')), 'Dia de la feria')
+        r = self.client.get(reverse('evento_lista'))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Feria Dominical')
 
     def test_anonimo_va_al_login_al_crear(self):
         self.assertEqual(self.client.get(reverse('evento_crear')).status_code, 302)

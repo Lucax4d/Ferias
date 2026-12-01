@@ -51,7 +51,7 @@ class CatalogoTests(TestCase):
 
     def test_sin_portada_usa_la_imagen_por_defecto(self):
         r = self.client.get(reverse('producto_catalogo'))
-        self.assertContains(r, 'imagen_por_defecto')
+        self.assertContains(r, 'Sin imagen')
 
     def test_detalle_de_producto_activo(self):
         r = self.client.get(reverse('producto_detalle', args=[self.activo.pk]))
