@@ -1,18 +1,20 @@
 """Vistas del carrito y de las órdenes."""
 
 import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from auditoria.models import RegistroAuditoria
+from auditoria.utils import registrar_auditoria
 from feria.models import Producto
 from usuarios.models import Perfil
 from usuarios.roles import rol_de
 
-from auditoria.models import RegistroAuditoria
-from auditoria.utils import registrar_auditoria
 from .models import Carrito, DetalleOrden, ItemCarrito, Orden
 
 
@@ -75,42 +77,103 @@ def quitar(request, item_id):
 @login_required
 @require_POST
 def crear_orden(request):
-    """Crea una orden pendiente con el precio final leído de la base."""
-    carrito = _carrito_de(request.user)
-    items = list(carrito.items.select_related('producto'))
-    if not items:
-        messages.error(request, 'Tu carrito está vacío.')
-        return redirect('ver_carrito')
-    for item in items:
-        if not item.producto.activo or item.cantidad > item.producto.stock:
-            messages.error(request, f'No hay stock suficiente de {item.producto.nombre}.')
-            return redirect('ver_carrito')
+    """Crea una orden pendiente y descuenta el stock de forma atómica."""
     with transaction.atomic():
+        carrito = _carrito_de(request.user)
+        items = list(carrito.items.select_related('producto').order_by('pk'))
+        if not items:
+            messages.error(request, 'Tu carrito está vacío.')
+            return redirect('ver_carrito')
+
+        producto_ids = [i.producto_id for i in items]
+        productos = {
+            p.id: p
+            for p in Producto.objects.select_for_update().filter(id__in=producto_ids)
+        }
+
+        for item in items:
+            prod = productos.get(item.producto_id)
+            if not prod or not prod.activo or item.cantidad > prod.stock:
+                messages.error(request, f'No hay stock suficiente de {item.producto.nombre}.')
+                return redirect('ver_carrito')
+
         orden = Orden.objects.create(
             user=request.user,
             buy_order='F' + uuid.uuid4().hex[:20],
-            total=sum(i.producto.precio_final * i.cantidad for i in items),
+            total=sum(productos[i.producto_id].precio_final * i.cantidad for i in items),
         )
         DetalleOrden.objects.bulk_create([
             DetalleOrden(
                 orden=orden,
-                producto=i.producto,
-                nombre_producto=i.producto.nombre,
-                precio_unitario=i.producto.precio_final,
+                producto=productos[i.producto_id],
+                nombre_producto=productos[i.producto_id].nombre,
+                precio_unitario=productos[i.producto_id].precio_final,
                 cantidad=i.cantidad,
-                unidad=i.producto.unidad,
+                unidad=productos[i.producto_id].unidad,
             )
             for i in items
         ])
-    registrar_auditoria(request, RegistroAuditoria.ORDEN, 'Órdenes', f'Creó la orden {orden.buy_order} por ${orden.total}.', objeto_id=orden.pk)
-    messages.success(request, 'Orden creada. Queda pendiente de pago.')
+
+        for item in items:
+            Producto.objects.filter(pk=item.producto_id).update(
+                stock=F('stock') - item.cantidad
+            )
+
+    registrar_auditoria(
+        request,
+        RegistroAuditoria.ORDEN,
+        'Órdenes',
+        f'Creó la orden {orden.buy_order} por ${orden.total}.',
+        objeto_id=orden.pk,
+    )
+    messages.success(request, 'Orden creada. Queda pendiente de pago y stock reservado.')
     return redirect('orden_detalle', pk=orden.pk)
+
+
+@login_required
+@require_POST
+def orden_cancelar(request, pk):
+    """Cancela una orden pendiente y devuelve el stock a los productos."""
+    with transaction.atomic():
+        orden = get_object_or_404(
+            _ordenes_visibles(request.user).select_for_update(), pk=pk
+        )
+        if orden.estado != Orden.PENDIENTE:
+            messages.warning(request, 'Solo puedes cancelar órdenes pendientes.')
+            return redirect('orden_lista')
+
+        detalles = list(orden.detalles.select_related('producto'))
+        producto_ids = [d.producto_id for d in detalles]
+        list(Producto.objects.select_for_update().filter(id__in=producto_ids))
+
+        for detalle in detalles:
+            Producto.objects.filter(pk=detalle.producto_id).update(
+                stock=F('stock') + detalle.cantidad
+            )
+
+        orden.estado = Orden.CANCELADA
+        orden.save(update_fields=['estado'])
+
+    registrar_auditoria(
+        request,
+        RegistroAuditoria.ORDEN,
+        'Órdenes',
+        f'Canceló la orden {orden.buy_order} y devolvió stock.',
+        objeto_id=orden.pk,
+    )
+    messages.success(request, f'Orden {orden.buy_order} cancelada; el stock volvió a estar disponible.')
+    return redirect('orden_lista')
 
 
 @login_required
 def orden_lista(request):
     """Lista las órdenes visibles para el usuario."""
-    ordenes = _ordenes_visibles(request.user).select_related('user').order_by('-creada')
+    ordenes = (
+        _ordenes_visibles(request.user)
+        .select_related('user')
+        .prefetch_related('detalles')
+        .order_by('-creada')
+    )
     return render(request, 'carrito/orden_lista.html', {'ordenes': ordenes})
 
 

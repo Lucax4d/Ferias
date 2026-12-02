@@ -1,0 +1,748 @@
+]633;E;{   echo "=== APP: feria ==="\x3b   for f in feria/*.py\x3b do     echo ""\x3b     echo "--- $f ---"\x3b     cat "$f"\x3b   done\x3b } > revision_feria.txt;3c07aa53-5195-48cb-896e-60bb68ce728b]633;C=== APP: feria ===
+
+--- feria/__init__.py ---
+
+--- feria/admin.py ---
+"""Registro de los modelos de feria en el panel administrativo."""
+
+from django.contrib import admin
+from .models import Producto, Puesto, Resena, Ubicacion, Vendedor
+
+
+@admin.register(Ubicacion)
+class UbicacionAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'direccion')
+    search_fields = ('nombre', 'direccion')
+
+
+@admin.register(Vendedor)
+class VendedorAdmin(admin.ModelAdmin):
+    list_display = ('nombre_comercial', 'user')
+    search_fields = ('nombre_comercial', 'user__username')
+
+
+@admin.register(Puesto)
+class PuestoAdmin(admin.ModelAdmin):
+    list_display = ('numero', 'nombre', 'vendedor', 'ubicacion')
+    list_filter = ('ubicacion',)
+    search_fields = ('nombre', 'numero', 'vendedor__nombre_comercial')
+
+
+@admin.register(Producto)
+class ProductoAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'puesto', 'categoria', 'precio', 'precio_oferta', 'stock', 'activo')
+    list_filter = ('categoria', 'activo', 'puesto__ubicacion')
+    search_fields = ('nombre', 'puesto__nombre', 'puesto__vendedor__nombre_comercial')
+
+
+@admin.register(Resena)
+class ResenaAdmin(admin.ModelAdmin):
+    list_display = ('vendedor', 'user', 'calificacion', 'creada')
+    list_filter = ('calificacion',)
+
+--- feria/apps.py ---
+from django.apps import AppConfig
+
+
+class FeriaConfig(AppConfig):
+    name = 'feria'
+
+--- feria/forms.py ---
+"""Formularios de puestos, productos y reseñas."""
+
+from django import forms
+
+from .models import Producto, Puesto, Resena
+from .permisos import puestos_gestionables
+
+
+class PuestoForm(forms.ModelForm):
+    """Formulario de puestos; el número no se ingresa."""
+    class Meta:
+        model = Puesto
+        # El número del puesto lo asigna el sistema, no se ingresa a mano
+        fields = ('vendedor', 'ubicacion', 'nombre')
+
+    def __init__(self, *args, es_admin=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not es_admin:
+            del self.fields['vendedor']
+
+
+class ProductoForm(forms.ModelForm):
+    """Formulario de productos limitado a los puestos propios."""
+    class Meta:
+        model = Producto
+        fields = (
+            'puesto', 'nombre', 'categoria', 'descripcion', 'portada',
+            'unidad', 'precio', 'precio_oferta', 'stock', 'activo',
+        )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['puesto'].queryset = puestos_gestionables(user)
+        # Si no se envían, conservan su valor por defecto
+        self.fields['categoria'].required = False
+        self.fields['unidad'].required = False
+
+
+class ResenaForm(forms.ModelForm):
+    """Formulario de reseñas: calificación y comentario."""
+    class Meta:
+        model = Resena
+        fields = ('calificacion', 'comentario')
+        widgets = {'comentario': forms.Textarea(attrs={'rows': 3})}
+
+--- feria/models.py ---
+"""Modelos del negocio: ubicaciones, vendedores, puestos, productos y reseñas."""
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.db.models import Max
+
+
+class Ubicacion(models.Model):
+    class Meta:
+        verbose_name = "Ubicación"
+        verbose_name_plural = "Ubicaciones"
+
+    """Lugar físico donde se realiza una feria."""
+    nombre = models.CharField(max_length=100)
+    direccion = models.CharField(max_length=200)
+    imagen = models.ImageField(upload_to='ubicaciones', blank=True, null=True)
+
+    def __str__(self):
+        return self.nombre
+
+
+class Vendedor(models.Model):
+    class Meta:
+        verbose_name = "Vendedor"
+        verbose_name_plural = "Vendedores"
+
+    """Datos comerciales de un usuario que vende en la feria."""
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vendedor'
+    )
+    nombre_comercial = models.CharField(max_length=100)
+    telefono = models.CharField(max_length=20, blank=True)
+    logo = models.ImageField(upload_to='vendedores', blank=True, null=True)
+
+    def __str__(self):
+        return self.nombre_comercial
+
+
+class Puesto(models.Model):
+    class Meta:
+        verbose_name = "Puesto"
+        verbose_name_plural = "Puestos"
+
+    """Puesto de un vendedor en una ubicación; el número se asigna solo."""
+    vendedor = models.ForeignKey(Vendedor, on_delete=models.CASCADE, related_name='puestos')
+    ubicacion = models.ForeignKey(Ubicacion, on_delete=models.PROTECT, related_name='puestos')
+    nombre = models.CharField(max_length=100)
+    # El número lo asigna el sistema según el orden de creación dentro de cada ubicación
+    numero = models.PositiveIntegerField(editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['ubicacion', 'numero'], name='puesto_unico_por_ubicacion')
+        ]
+
+    def save(self, *args, **kwargs):
+        # Si el puesto cambia de ubicación, recibe un número nuevo en la ubicación de destino
+        if self.pk:
+            anterior = Puesto.objects.filter(pk=self.pk).values_list('ubicacion_id', flat=True).first()
+            if anterior != self.ubicacion_id:
+                self.numero = None
+        if self.numero is None:
+            ultimo = Puesto.objects.filter(ubicacion_id=self.ubicacion_id).aggregate(
+                ultimo=Max('numero')
+            )['ultimo'] or 0
+            self.numero = ultimo + 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.nombre} (N° {self.numero})'
+
+
+class Producto(models.Model):
+    class Meta:
+        verbose_name = "Producto"
+        verbose_name_plural = "Productos"
+
+    """Producto a la venta: categoría, unidad, precio, oferta, stock e imagen."""
+    UNIDAD = 'un'
+    KILO = 'kg'
+    UNIDADES = [(UNIDAD, 'Por unidad'), (KILO, 'Por kilo')]
+    CATEGORIAS = [
+        ('fruta', 'Frutas'),
+        ('verdura', 'Verduras'),
+        ('ropa', 'Ropa'),
+        ('articulos', 'Artículos y accesorios'),
+        ('hogar', 'Hogar y bazar'),
+        ('artesania', 'Artesanía'),
+        ('otros', 'Otros'),
+    ]
+
+    puesto = models.ForeignKey(Puesto, on_delete=models.CASCADE, related_name='productos')
+    nombre = models.CharField(max_length=100)
+    categoria = models.CharField(max_length=12, choices=CATEGORIAS, default='otros')
+    unidad = models.CharField(max_length=2, choices=UNIDADES, default=UNIDAD)
+    precio = models.PositiveIntegerField()  # CLP, sin decimales; si es por kilo, es el precio del kilo
+    precio_oferta = models.PositiveIntegerField(null=True, blank=True)
+    stock = models.PositiveIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+    descripcion = models.TextField(blank=True)
+    # Imagen de portada opcional (requiere la librería Pillow)
+    portada = models.ImageField(upload_to="portadas/productos/", blank=True, null=True)
+
+    @property
+    def en_oferta(self):
+        return self.precio_oferta is not None and self.precio_oferta < self.precio
+
+    @property
+    def precio_final(self):
+        return self.precio_oferta if self.en_oferta else self.precio
+
+    @property
+    def descuento(self):
+        if not self.en_oferta:
+            return 0
+        return round(100 - self.precio_oferta * 100 / self.precio)
+
+    def clean(self):
+        if self.precio is not None and self.precio_oferta is not None and self.precio_oferta >= self.precio:
+            raise ValidationError({'precio_oferta': 'La oferta debe ser menor que el precio normal.'})
+
+    def __str__(self):
+        return self.nombre
+
+
+class Resena(models.Model):
+    class Meta:
+        verbose_name = "Reseña"
+        verbose_name_plural = "Reseñas"
+
+    """Reseña de un comprador a un vendedor; una por comprador."""
+    CALIFICACIONES = [
+        (5, '5 - Excelente'),
+        (4, '4 - Muy bueno'),
+        (3, '3 - Bueno'),
+        (2, '2 - Regular'),
+        (1, '1 - Malo'),
+    ]
+    vendedor = models.ForeignKey(Vendedor, on_delete=models.CASCADE, related_name='resenas')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='resenas'
+    )
+    calificacion = models.PositiveSmallIntegerField(
+        choices=CALIFICACIONES,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    comentario = models.TextField(blank=True)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creada']
+        constraints = [
+            models.UniqueConstraint(fields=['vendedor', 'user'], name='una_resena_por_comprador')
+        ]
+
+    def __str__(self):
+        return f'{self.user.username} a {self.vendedor.nombre_comercial} ({self.calificacion}/5)'
+
+--- feria/permisos.py ---
+"""Consultas con los puestos y productos que cada usuario puede gestionar."""
+
+from usuarios.models import Perfil
+from usuarios.roles import rol_de
+
+from .models import Producto, Puesto
+
+
+def puestos_gestionables(user):
+    """Puestos que el usuario puede gestionar según su rol."""
+    rol = rol_de(user)
+    if rol == Perfil.ADMIN:
+        return Puesto.objects.all()
+    if rol == Perfil.VENDEDOR:
+        return Puesto.objects.filter(vendedor__user=user)
+    return Puesto.objects.none()
+
+
+def productos_gestionables(user):
+    """Productos que el usuario puede gestionar según su rol."""
+    rol = rol_de(user)
+    if rol == Perfil.ADMIN:
+        return Producto.objects.all()
+    if rol == Perfil.VENDEDOR:
+        return Producto.objects.filter(puesto__vendedor__user=user)
+    return Producto.objects.none()
+--- feria/resenas.py ---
+"""Reseñas de compradores a vendedores y página pública del vendedor."""
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db.models import Avg, Count
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from carrito.models import DetalleOrden, Orden
+from usuarios.models import Perfil
+from usuarios.roles import rol_de
+
+from .forms import ResenaForm
+from .models import Producto, Resena, Vendedor
+
+
+def puede_resenar(user, vendedor):
+    """Solo reseña quien pagó una orden con productos de ese vendedor, y no es el propio vendedor."""
+    if not user.is_authenticated or vendedor.user_id == user.pk:
+        return False
+    return DetalleOrden.objects.filter(
+        orden__user=user,
+        orden__estado=Orden.PAGADA,
+        producto__puesto__vendedor=vendedor,
+    ).exists()
+
+
+def vendedor_detalle(request, pk):
+    """Página pública del vendedor con sus productos y reseñas."""
+    vendedor = get_object_or_404(Vendedor, pk=pk)
+    resenas = vendedor.resenas.select_related('user')
+    resumen = resenas.aggregate(promedio=Avg('calificacion'), total=Count('id'))
+    productos = Producto.objects.filter(
+        puesto__vendedor=vendedor, activo=True
+    ).select_related('puesto__vendedor', 'puesto__ubicacion')
+    ya_reseno = request.user.is_authenticated and resenas.filter(user=request.user).exists()
+    puede = puede_resenar(request.user, vendedor) and not ya_reseno
+    return render(request, 'feria/vendedor_detalle.html', {
+        'vendedor': vendedor,
+        'productos': productos,
+        'resenas': resenas,
+        'promedio': resumen['promedio'],
+        'total': resumen['total'],
+        'form': ResenaForm() if puede else None,
+        'ya_reseno': ya_reseno,
+        'es_admin': rol_de(request.user) == Perfil.ADMIN,
+    })
+
+
+@login_required
+@require_POST
+def resena_crear(request, pk):
+    """Publica una reseña si el usuario pagó una compra del vendedor."""
+    vendedor = get_object_or_404(Vendedor, pk=pk)
+    if not puede_resenar(request.user, vendedor):
+        messages.error(request, 'Solo puedes reseñar a vendedores a los que les pagaste una compra.')
+        return redirect('vendedor_detalle', pk=vendedor.pk)
+    if Resena.objects.filter(vendedor=vendedor, user=request.user).exists():
+        messages.warning(request, 'Ya dejaste una reseña para este vendedor.')
+        return redirect('vendedor_detalle', pk=vendedor.pk)
+    form = ResenaForm(request.POST)
+    if form.is_valid():
+        resena = form.save(commit=False)
+        resena.vendedor = vendedor
+        resena.user = request.user
+        resena.save()
+        messages.success(request, 'Gracias por tu reseña.')
+    else:
+        messages.error(request, 'Revisa la calificación: debe ser un valor de 1 a 5.')
+    return redirect('vendedor_detalle', pk=vendedor.pk)
+
+
+@login_required
+@require_POST
+def resena_eliminar(request, pk):
+    """Elimina una reseña; solo su autor o el administrador."""
+    resena = get_object_or_404(Resena, pk=pk)
+    # La puede borrar su autor o el administrador
+    if resena.user_id != request.user.pk and rol_de(request.user) != Perfil.ADMIN:
+        raise PermissionDenied
+    vendedor_id = resena.vendedor_id
+    resena.delete()
+    messages.error(request, 'Reseña eliminada.')
+    return redirect('vendedor_detalle', pk=vendedor_id)
+
+--- feria/ubicaciones.py ---
+"""Vistas del CRUD de ubicaciones, solo para el administrador."""
+
+from django import forms
+from django.contrib import messages
+from django.db.models import ProtectedError
+from django.shortcuts import get_object_or_404, redirect, render
+
+from usuarios.decorators import solo_admin
+from usuarios.models import Perfil
+from usuarios.roles import rol_de
+
+from .models import Ubicacion
+
+
+class UbicacionForm(forms.ModelForm):
+    """Formulario de ubicaciones."""
+    class Meta:
+        model = Ubicacion
+        fields = ('nombre', 'direccion', 'imagen')
+
+
+def ubicacion_lista(request):
+    """Lista pública de ubicaciones."""
+    return render(request, 'feria/ubicacion_lista.html', {
+        'ubicaciones': Ubicacion.objects.all(),
+        'es_admin': rol_de(request.user) == Perfil.ADMIN,
+    })
+
+
+@solo_admin
+def ubicacion_crear(request):
+    """Crea una ubicación (solo administrador)."""
+    if request.method == 'POST':
+        form = UbicacionForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Ubicación creada.')
+            return redirect('ubicacion_lista')
+    else:
+        form = UbicacionForm()
+    return render(request, 'feria/ubicacion_form.html', {'form': form, 'titulo': 'Nueva ubicación'})
+
+
+@solo_admin
+def ubicacion_editar(request, pk):
+    """Edita una ubicación (solo administrador)."""
+    ubicacion = get_object_or_404(Ubicacion, pk=pk)
+    if request.method == 'POST':
+        form = UbicacionForm(request.POST, request.FILES, instance=ubicacion)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Ubicación actualizada.')
+            return redirect('ubicacion_lista')
+    else:
+        form = UbicacionForm(instance=ubicacion)
+    return render(request, 'feria/ubicacion_form.html', {'form': form, 'titulo': 'Editar ubicación'})
+
+
+@solo_admin
+def ubicacion_eliminar(request, pk):
+    """Elimina una ubicación; si tiene puestos o eventos, no se puede."""
+    ubicacion = get_object_or_404(Ubicacion, pk=pk)
+    if request.method == 'POST':
+        try:
+            ubicacion.delete()
+        except ProtectedError:
+            messages.error(request, 'No se puede eliminar: tiene puestos o eventos asociados.')
+            return redirect('ubicacion_lista')
+        messages.error(request, 'Ubicación eliminada.')
+        return redirect('ubicacion_lista')
+    return render(request, 'feria/ubicacion_confirmar_eliminar.html', {'ubicacion': ubicacion})
+
+--- feria/urls.py ---
+"""Rutas de la app feria."""
+
+from django.urls import path
+
+from . import resenas, ubicaciones, views
+
+urlpatterns = [
+    path('', views.inicio, name='inicio'),
+    path('catalogo/', views.producto_catalogo, name='producto_catalogo'),
+    path('ofertas/', views.ofertas, name='ofertas'),
+    path('puestos/', views.puesto_lista, name='puesto_lista'),
+    path('puestos/nuevo/', views.puesto_crear, name='puesto_crear'),
+    path('puestos/<int:pk>/editar/', views.puesto_editar, name='puesto_editar'),
+    path('puestos/<int:pk>/eliminar/', views.puesto_eliminar, name='puesto_eliminar'),
+    path('productos/', views.producto_lista, name='producto_lista'),
+    path('productos/nuevo/', views.producto_crear, name='producto_crear'),
+    path('productos/<int:pk>/', views.producto_detalle, name='producto_detalle'),
+    path('productos/<int:pk>/editar/', views.producto_editar, name='producto_editar'),
+    path('productos/<int:pk>/eliminar/', views.producto_eliminar, name='producto_eliminar'),
+    path('vendedores/<int:pk>/', resenas.vendedor_detalle, name='vendedor_detalle'),
+    path('vendedores/<int:pk>/resenas/nueva/', resenas.resena_crear, name='resena_crear'),
+    path('resenas/<int:pk>/eliminar/', resenas.resena_eliminar, name='resena_eliminar'),
+    path('ubicaciones/', ubicaciones.ubicacion_lista, name='ubicacion_lista'),
+    path('ubicaciones/nueva/', ubicaciones.ubicacion_crear, name='ubicacion_crear'),
+    path('ubicaciones/<int:pk>/editar/', ubicaciones.ubicacion_editar, name='ubicacion_editar'),
+    path('ubicaciones/<int:pk>/eliminar/', ubicaciones.ubicacion_eliminar, name='ubicacion_eliminar'),
+]
+
+--- feria/views.py ---
+"""Vistas de feria: inicio, catálogo, ofertas y CRUD de puestos y productos."""
+
+from django.contrib import messages
+from django.db.models import F, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from eventos.models import Evento
+from usuarios.decorators import admin_o_vendedor
+from usuarios.models import Perfil
+from usuarios.roles import rol_de
+
+from .forms import ProductoForm, PuestoForm
+from auditoria.models import RegistroAuditoria
+from auditoria.utils import registrar_auditoria
+from .models import Producto, Puesto, Ubicacion, Vendedor
+from .permisos import productos_gestionables, puestos_gestionables
+
+
+def _con_relaciones(consulta):
+    """Trae puesto, vendedor y ubicación en la misma consulta."""
+    return consulta.select_related('puesto__vendedor', 'puesto__ubicacion')
+
+
+def _ofertas():
+    """Productos activos con precio de oferta menor al normal."""
+    return _con_relaciones(Producto.objects.filter(
+        activo=True, precio_oferta__isnull=False, precio_oferta__lt=F('precio')
+    ))
+
+
+def inicio(request):
+    """Portada: carrusel de eventos, ofertas y productos destacados."""
+    productos = _con_relaciones(Producto.objects.filter(activo=True))[:12]
+    eventos = (
+        Evento.objects.filter(fecha__gte=timezone.now())
+        .select_related('ubicacion')
+        .order_by('fecha')[:5]
+    )
+    return render(request, 'feria/inicio.html', {
+        'productos': productos,
+        'eventos': eventos,
+        'ofertas': _ofertas()[:4],
+    })
+
+
+def producto_catalogo(request):
+    """Catálogo público con buscador avanzado, filtros múltiples y ordenamiento."""
+    productos = _con_relaciones(Producto.objects.filter(activo=True))
+    categoria = request.GET.get('categoria', '').strip()
+    ubicacion_id = request.GET.get('ubicacion', '').strip()
+    solo_ofertas = request.GET.get('ofertas') == '1'
+    en_stock = request.GET.get('stock') == '1'
+    orden = request.GET.get('orden', 'recientes').strip()
+    q = request.GET.get('q', '').strip()
+
+    if categoria in dict(Producto.CATEGORIAS):
+        productos = productos.filter(categoria=categoria)
+    else:
+        categoria = ''
+
+    if ubicacion_id.isdigit():
+        productos = productos.filter(puesto__ubicacion_id=int(ubicacion_id))
+    else:
+        ubicacion_id = ''
+
+    if solo_ofertas:
+        productos = productos.filter(precio_oferta__isnull=False, precio_oferta__lt=F('precio'))
+
+    if en_stock:
+        productos = productos.filter(stock__gt=0)
+
+    if q:
+        productos = productos.filter(
+            Q(nombre__icontains=q)
+            | Q(descripcion__icontains=q)
+            | Q(puesto__nombre__icontains=q)
+            | Q(puesto__vendedor__nombre_comercial__icontains=q)
+        )
+
+    ordenamientos = {
+        'precio_asc': ('precio_oferta', 'precio'),
+        'precio_desc': ('-precio',),
+        'nombre': ('nombre',),
+        'recientes': ('-pk',),
+    }
+    if orden not in ordenamientos:
+        orden = 'recientes'
+    productos = productos.order_by(*ordenamientos[orden])
+
+    eventos = (
+        Evento.objects.filter(fecha__gte=timezone.now())
+        .select_related('ubicacion')
+        .order_by('fecha')[:5]
+    )
+    return render(request, 'feria/producto_catalogo.html', {
+        'eventos': eventos,
+        'productos': productos,
+        'categorias': Producto.CATEGORIAS,
+        'ubicaciones': Ubicacion.objects.order_by('nombre'),
+        'categoria_actual': categoria,
+        'ubicacion_actual': ubicacion_id,
+        'solo_ofertas': solo_ofertas,
+        'en_stock': en_stock,
+        'orden_actual': orden,
+        'q': q,
+    })
+
+def ofertas(request):
+    """Página con todos los productos en oferta."""
+    return render(request, 'feria/producto_ofertas.html', {'productos': _ofertas()})
+
+
+def producto_detalle(request, pk):
+    """Detalle público de un producto activo."""
+    producto = get_object_or_404(
+        _con_relaciones(Producto.objects.all()), pk=pk, activo=True
+    )
+    return render(request, 'feria/producto_detalle.html', {'producto': producto})
+
+
+def puesto_lista(request):
+    """Lista pública de puestos; los botones aparecen solo en los propios."""
+    puestos = Puesto.objects.select_related('vendedor', 'ubicacion')
+    gestionables = set(puestos_gestionables(request.user).values_list('pk', flat=True))
+    return render(request, 'feria/puesto_lista.html', {
+        'puestos': puestos,
+        'gestionables': gestionables,
+        'puede_crear': rol_de(request.user) in (Perfil.ADMIN, Perfil.VENDEDOR),
+    })
+
+
+@admin_o_vendedor
+def puesto_crear(request):
+    """Crea un puesto; el vendedor lo crea a su nombre."""
+    es_admin = rol_de(request.user) == Perfil.ADMIN
+    vendedor = Vendedor.objects.filter(user=request.user).first()
+    if not es_admin and vendedor is None:
+        messages.error(request, 'Tu usuario aún no tiene un registro de vendedor.')
+        return redirect('puesto_lista')
+    if request.method == 'POST':
+        form = PuestoForm(request.POST, es_admin=es_admin)
+        if form.is_valid():
+            puesto = form.save(commit=False)
+            if not es_admin:
+                puesto.vendedor = vendedor
+            puesto.save()
+            registrar_auditoria(request, RegistroAuditoria.CREAR, 'Puestos', f'Creó el puesto "{puesto.nombre}" (N° {puesto.numero}).', objeto_id=puesto.pk)
+            messages.success(request, 'Puesto creado.')
+            return redirect('puesto_lista')
+    else:
+        form = PuestoForm(es_admin=es_admin)
+    return render(request, 'feria/puesto_form.html', {'form': form, 'titulo': 'Nuevo puesto'})
+
+
+@admin_o_vendedor
+def puesto_editar(request, pk):
+    """Edita un puesto, solo entre los que el usuario puede gestionar."""
+    es_admin = rol_de(request.user) == Perfil.ADMIN
+    puesto = get_object_or_404(puestos_gestionables(request.user), pk=pk)
+    if request.method == 'POST':
+        form = PuestoForm(request.POST, instance=puesto, es_admin=es_admin)
+        if form.is_valid():
+            editado = form.save()
+            registrar_auditoria(request, RegistroAuditoria.EDITAR, 'Puestos', f'Editó el puesto "{editado.nombre}" (N° {editado.numero}).', objeto_id=editado.pk)
+            messages.success(request, 'Puesto actualizado.')
+            return redirect('puesto_lista')
+    else:
+        form = PuestoForm(instance=puesto, es_admin=es_admin)
+    return render(request, 'feria/puesto_form.html', {'form': form, 'titulo': 'Editar puesto'})
+
+
+@admin_o_vendedor
+def puesto_eliminar(request, pk):
+    """Elimina un puesto con confirmación previa."""
+    puesto = get_object_or_404(puestos_gestionables(request.user), pk=pk)
+    if request.method == 'POST':
+        nombre_p = str(puesto)
+        pk_p = puesto.pk
+        puesto.delete()
+        registrar_auditoria(request, RegistroAuditoria.ELIMINAR, 'Puestos', f'Eliminó el puesto "{nombre_p}".', objeto_id=pk_p)
+        messages.error(request, 'Puesto eliminado.')
+        return redirect('puesto_lista')
+    return render(request, 'feria/puesto_confirmar_eliminar.html', {'puesto': puesto})
+
+
+def producto_lista(request):
+    """Lista de productos activos y, para quien los gestiona, los propios con alertas de poco stock."""
+    propios = productos_gestionables(request.user)
+    productos = _con_relaciones(Producto.objects.filter(
+        Q(activo=True) | Q(pk__in=propios.values('pk'))
+    ))
+    umbral_stock = 5
+    gestionables_ids = set(propios.values_list('pk', flat=True))
+    poco_stock = [
+        p for p in productos
+        if p.pk in gestionables_ids and p.activo and 0 < p.stock <= umbral_stock
+    ]
+    agotados = [
+        p for p in productos
+        if p.pk in gestionables_ids and p.activo and p.stock == 0
+    ]
+    if request.method == 'GET' and (poco_stock or agotados):
+        partes = []
+        if poco_stock:
+            partes.append(f"{len(poco_stock)} con poco stock (≤ {umbral_stock})")
+        if agotados:
+            partes.append(f"{len(agotados)} agotados")
+        messages.warning(
+            request,
+            "Alerta de inventario: tienes productos " + " y ".join(partes) + "."
+        )
+    return render(request, 'feria/producto_lista.html', {
+        'productos': productos,
+        'gestionables': gestionables_ids,
+        'puede_crear': rol_de(request.user) in (Perfil.ADMIN, Perfil.VENDEDOR),
+        'umbral_stock': umbral_stock,
+        'poco_stock_count': len(poco_stock),
+        'agotados_count': len(agotados),
+    })
+
+@admin_o_vendedor
+def producto_crear(request):
+    """Crea un producto en un puesto propio."""
+    if not puestos_gestionables(request.user).exists():
+        messages.error(request, 'Primero necesitas un puesto para agregar productos.')
+        return redirect('puesto_lista')
+    if request.method == 'POST':
+        form = ProductoForm(request.POST, request.FILES, user=request.user)
+        if form.is_valid():
+            creado_prod = form.save()
+            if creado_prod.activo and creado_prod.stock == 0:
+                messages.warning(request, f'Alerta: "{creado_prod.nombre}" quedó sin stock (0).')
+            elif creado_prod.activo and creado_prod.stock <= 5:
+                messages.warning(request, f'Alerta de poco stock: "{creado_prod.nombre}" tiene solo {creado_prod.stock} disponibles.')
+            registrar_auditoria(request, RegistroAuditoria.CREAR, 'Productos', f'Creó el producto "{creado_prod.nombre}" (${creado_prod.precio_final}).', objeto_id=creado_prod.pk)
+            messages.success(request, 'Producto creado.')
+            return redirect('producto_lista')
+    else:
+        form = ProductoForm(user=request.user)
+    return render(request, 'feria/producto_form.html', {'form': form, 'titulo': 'Nuevo producto'})
+
+
+@admin_o_vendedor
+def producto_editar(request, pk):
+    """Edita un producto, solo entre los que el usuario puede gestionar."""
+    producto = get_object_or_404(productos_gestionables(request.user), pk=pk)
+    if request.method == 'POST':
+        form = ProductoForm(request.POST, request.FILES, instance=producto, user=request.user)
+        if form.is_valid():
+            editado_prod = form.save()
+            if editado_prod.activo and editado_prod.stock == 0:
+                messages.warning(request, f'Alerta: "{editado_prod.nombre}" quedó sin stock (0).')
+            elif editado_prod.activo and editado_prod.stock <= 5:
+                messages.warning(request, f'Alerta de poco stock: "{editado_prod.nombre}" tiene solo {editado_prod.stock} disponibles.')
+            registrar_auditoria(request, RegistroAuditoria.EDITAR, 'Productos', f'Editó el producto "{editado_prod.nombre}".', objeto_id=editado_prod.pk)
+            messages.success(request, 'Producto actualizado.')
+            return redirect('producto_lista')
+    else:
+        form = ProductoForm(instance=producto, user=request.user)
+    return render(request, 'feria/producto_form.html', {'form': form, 'titulo': 'Editar producto'})
+
+
+@admin_o_vendedor
+def producto_eliminar(request, pk):
+    """Elimina un producto con confirmación previa."""
+    producto = get_object_or_404(productos_gestionables(request.user), pk=pk)
+    if request.method == 'POST':
+        nombre_prod = producto.nombre
+        pk_prod = producto.pk
+        producto.delete()
+        registrar_auditoria(request, RegistroAuditoria.ELIMINAR, 'Productos', f'Eliminó el producto "{nombre_prod}".', objeto_id=pk_prod)
+        messages.error(request, 'Producto eliminado.')
+        return redirect('producto_lista')
+    return render(request, 'feria/producto_confirmar_eliminar.html', {'producto': producto})

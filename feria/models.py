@@ -39,9 +39,6 @@ class Vendedor(models.Model):
 
 
 class Puesto(models.Model):
-    class Meta:
-        verbose_name = "Puesto"
-        verbose_name_plural = "Puestos"
 
     """Puesto de un vendedor en una ubicación; el número se asigna solo."""
     vendedor = models.ForeignKey(Vendedor, on_delete=models.CASCADE, related_name='puestos')
@@ -54,6 +51,8 @@ class Puesto(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['ubicacion', 'numero'], name='puesto_unico_por_ubicacion')
         ]
+        verbose_name = "Puesto"
+        verbose_name_plural = "Puestos"
 
     def save(self, *args, **kwargs):
         # Si el puesto cambia de ubicación, recibe un número nuevo en la ubicación de destino
@@ -126,9 +125,6 @@ class Producto(models.Model):
 
 
 class Resena(models.Model):
-    class Meta:
-        verbose_name = "Reseña"
-        verbose_name_plural = "Reseñas"
 
     """Reseña de un comprador a un vendedor; una por comprador."""
     CALIFICACIONES = [
@@ -154,6 +150,8 @@ class Resena(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['vendedor', 'user'], name='una_resena_por_comprador')
         ]
-
+        verbose_name = "Reseña"
+        verbose_name_plural = "Reseñas"
+    
     def __str__(self):
         return f'{self.user.username} a {self.vendedor.nombre_comercial} ({self.calificacion}/5)'

@@ -2,71 +2,140 @@
 {% block titulo %}Órdenes{% endblock %}
 
 {% block contenido %}
+<style>
+  .ordenes-tabla thead th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .ordenes-tabla tbody tr.estado-pendiente {
+    background-color: #fffdf7;
+  }
+  .ordenes-tabla tbody tr.estado-pagada {
+    background-color: #f7fcf9;
+  }
+  .ordenes-tabla tbody tr.estado-rechazada {
+    background-color: #fef8f8;
+  }
+  .ordenes-tabla tbody tr.estado-cancelada {
+    background-color: #f8fafc;
+  }
+</style>
+
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
   <div>
-    <h1 class="fw-bold mb-1">Órdenes de compra</h1>
-    <p class="text-muted mb-0">Historial y seguimiento de pedidos realizados</p>
+    <h1 class="fw-bold mb-1">Mis órdenes</h1>
+    <p class="text-muted mb-0">Revisa tus compras, estados de pago y libera stock de órdenes pendientes</p>
   </div>
-  <span class="badge bg-success rounded-3 px-3 py-2 fs-6">
-    Total: {{ ordenes|length }}
-  </span>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-success rounded-3" href="{% url 'producto_catalogo' %}">
+      <i class="bi bi-grid-fill me-1"></i> Catálogo
+    </a>
+    <a class="btn btn-outline-secondary rounded-3" href="{% url 'ver_carrito' %}">
+      <i class="bi bi-cart3 me-1"></i> Mi carrito
+    </a>
+  </div>
 </div>
 
-<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-  {% for o in ordenes %}
-    <div class="col">
-      <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden card-hover">
-        <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
-          <span class="fw-bold text-dark font-monospace small">
-            <i class="bi bi-receipt text-success me-1"></i>{{ o.buy_order }}
-          </span>
-          {% if o.estado == 'pagada' %}
-            <span class="badge bg-success rounded-3 px-2 py-1">{{ o.get_estado_display }}</span>
-          {% elif o.estado == 'pendiente' %}
-            <span class="badge bg-warning text-dark rounded-3 px-2 py-1">{{ o.get_estado_display }}</span>
-          {% else %}
-            <span class="badge bg-danger rounded-3 px-2 py-1">{{ o.get_estado_display }}</span>
-          {% endif %}
-        </div>
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="card-header bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="fw-bold">Órdenes registradas ({{ ordenes|length }})</span>
+    <span class="badge bg-light text-secondary border rounded-3 px-3 py-2">Stock sincronizado</span>
+  </div>
 
-        <div class="card-body d-flex flex-column p-4">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-              <div class="small text-muted">Cliente</div>
-              <div class="fw-semibold text-dark"><i class="bi bi-person me-1 text-success"></i>{{ o.user.username }}</div>
-            </div>
-            <div class="text-end">
-              <div class="small text-muted">Fecha</div>
-              <div class="small fw-medium">{{ o.creada|date:"d/m/Y H:i" }}</div>
-            </div>
-          </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle ordenes-tabla mb-0">
+      <thead class="table-light small text-uppercase text-muted">
+        <tr>
+          <th class="ps-4">Orden</th>
+          <th>Fecha</th>
+          <th>Detalle</th>
+          <th class="text-end">Total</th>
+          <th>Estado</th>
+          <th class="text-end pe-4">Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for orden in ordenes %}
+          <tr class="estado-{{ orden.estado }}">
+            <td class="ps-4">
+              <a href="{% url 'orden_detalle' orden.pk %}" class="fw-bold text-dark text-decoration-none">
+                {{ orden.buy_order }}
+              </a>
+              <div class="small text-muted">Orden #{{ orden.pk }} · {{ orden.user.username }}</div>
+            </td>
+            <td>
+              <div class="fw-medium">{{ orden.creada|date:"d/m/Y" }}</div>
+              <div class="small text-muted">{{ orden.creada|date:"H:i" }}</div>
+            </td>
+            <td class="text-secondary">
+              {% for d in orden.detalles.all %}
+                {{ d.nombre_producto }} (x{{ d.cantidad }}){% if not forloop.last %}, {% endif %}
+              {% empty %}
+                —
+              {% endfor %}
+            </td>
+            <td class="text-end fw-bold text-nowrap">${{ orden.total }}</td>
+            <td>
+              {% if orden.estado == 'pendiente' %}
+                <span class="badge bg-warning text-dark rounded-3 px-3 py-2">{{ orden.get_estado_display }}</span>
+              {% elif orden.estado == 'pagada' %}
+                <span class="badge bg-success rounded-3 px-3 py-2">{{ orden.get_estado_display }}</span>
+              {% elif orden.estado == 'rechazada' %}
+                <span class="badge bg-danger rounded-3 px-3 py-2">{{ orden.get_estado_display }}</span>
+              {% else %}
+                <span class="badge bg-secondary rounded-3 px-3 py-2">{{ orden.get_estado_display }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end pe-4">
+              {% if orden.estado == 'pendiente' and orden.user == user %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger rounded-3 fw-semibold"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalCancelarOrden{{ orden.pk }}">
+                  Cancelar
+                </button>
 
-          <div class="bg-light rounded-4 p-3 mb-3 d-flex justify-content-between align-items-center">
-            <span class="text-muted small fw-medium">Total de la orden</span>
-            <span class="fs-4 fw-bold text-success">${{ o.total }}</span>
-          </div>
-
-          <div class="mt-auto d-flex gap-2">
-            <a class="btn btn-outline-primary rounded-3 w-100 fw-medium" href="{% url 'orden_detalle' o.pk %}">
-              <i class="bi bi-eye me-1"></i> Ver detalle
-            </a>
-            {% if o.estado == 'pendiente' and o.user == user %}
-              <form method="post" action="{% url 'iniciar_pago' o.pk %}" class="w-100 m-0">
-                {% csrf_token %}
-                <button class="btn btn-success rounded-3 w-100 fw-medium">Pagar</button>
-              </form>
-            {% endif %}
-          </div>
-        </div>
-      </div>
-    </div>
-  {% empty %}
-    <div class="col-12">
-      <div class="alert alert-light border rounded-4 text-center py-5">
-        <i class="bi bi-receipt-cutoff fs-1 text-muted d-block mb-2"></i>
-        Aún no hay órdenes registradas.
-      </div>
-    </div>
-  {% endfor %}
+                <div class="modal fade text-start" id="modalCancelarOrden{{ orden.pk }}" tabindex="-1"
+                     aria-labelledby="modalCancelarOrdenLabel{{ orden.pk }}" aria-hidden="true">
+                  <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow rounded-4">
+                      <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="modalCancelarOrdenLabel{{ orden.pk }}">
+                          <i class="bi bi-exclamation-triangle-fill text-warning"></i> Confirmar cancelación de orden
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                      </div>
+                      <div class="modal-body text-muted">
+                        <div class="alert alert-warning rounded-3 small mb-3" role="alert">
+                          <strong>Advertencia:</strong> Al cancelar la orden <strong>{{ orden.buy_order }}</strong> se devolverá su stock y no podrás retomarla después.
+                        </div>
+                        ¿Deseas cancelar esta orden y devolver el stock?
+                      </div>
+                      <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Mantener orden</button>
+                        <form method="post" action="{% url 'orden_cancelar' orden.pk %}" class="m-0">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-danger rounded-3 fw-semibold">
+                            Sí, cancelar y devolver stock
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">No hay órdenes para mostrar.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
-{% endblock %}
+{% endblock contenido %}

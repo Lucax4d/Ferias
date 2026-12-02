@@ -26,6 +26,7 @@ Una rama `feature/*` por funcionalidad, que se integra a `develop` con un merge 
 | feature/catalogo-visual | Catálogo en tarjetas con imágenes, detalle de producto e íconos |
 | feature/resenas-eventos-numeracion | Reseñas a vendedores, carrusel de eventos y numeración automática de puestos |
 | feature/ofertas-categorias-perfil | Ofertas, categorías, fruta por kilo, eventos con tipo, imágenes y perfil propio |
+| chore/plantillas-readme | Ajustes en plantillas, documentación y README |
 | docs/* | Documentación: metodología, seguridad y descripciones del código |
 
 ## Versiones (tags)
@@ -45,3 +46,5 @@ Una rama `feature/*` por funcionalidad, que se integra a `develop` con un merge 
 | v1.3.0 | Catálogo visual con imágenes |
 | v1.4.0 | Reseñas, carrusel de eventos y numeración de puestos |
 | v1.5.0 | Ofertas, categorías, eventos con tipo, imágenes y perfil propio |
+| v1.5.1 | Ajustes de interfaz y flujo general |
+| 1.5.2 | Refinamiento de permisos, reseñas tras compra y limpieza de alertas en órdenes |

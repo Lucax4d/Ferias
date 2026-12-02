@@ -79,19 +79,15 @@ python -c "from django.core.management.utils import get_random_secret_key as k; 
 
 ## Ramas y versiones
 
-Flujo: `feature/*` hacia `develop` y entregas estables en `main`.
+Flujo: ramas `feature/*` hacia `develop` y entregas estables en `main`.
 
 | Versión | Contenido |
 |---|---|
-| v0.1.0 | Estructura del proyecto y modelos |
-| v0.2.0 | Roles |
-| v0.3.0 | Login y CRUD de puestos y productos |
-| v0.4.0 | Carrito y órdenes |
-| v0.5.0 | Pago con Webpay |
-| v0.6.0 | Ubicaciones y eventos |
-| v0.7.0 | Datos de ejemplo y validación por rol |
-| v1.0.0 | Entrega |
+| v0.1.0 – v0.7.0 | Estructura base, roles, CRUD, carrito, Webpay, ubicaciones, eventos y validaciones |
+| v1.0.0 | Entrega base |
+| v1.1.0 – v1.3.0 | Mejoras de flujo, vistas y catálogo |
+| v1.4.0 | Reseñas, eventos y numeración |
+| v1.5.0 – v1.5.1 | Ofertas, categorías, perfil y mejoras de interfaz |
+| v1.5.2 | Ajustes recientes de interfaz, permisos y flujo de compra/reseñas |
 
-## Ramas y versiones
-
-La descripción de cada rama y de cada versión está en [docs/RAMAS.md](docs/RAMAS.md).
+El detalle completo de cada rama y versión está en [docs/RAMAS.md](docs/RAMAS.md).

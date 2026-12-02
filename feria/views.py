@@ -184,6 +184,7 @@ def puesto_eliminar(request, pk):
     return render(request, 'feria/puesto_confirmar_eliminar.html', {'puesto': puesto})
 
 
+@admin_o_vendedor
 def producto_lista(request):
     """Lista de productos activos y, para quien los gestiona, los propios con alertas de poco stock."""
     propios = productos_gestionables(request.user)

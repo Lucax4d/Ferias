@@ -18,17 +18,62 @@
       {% if vendedor.telefono %}
         <div class="text-muted small"><i class="bi bi-telephone me-1"></i>{{ vendedor.telefono }}</div>
       {% endif %}
+      {% if total %}
+        <div class="small text-muted mt-1">
+          <i class="bi bi-star-fill text-warning me-1"></i>
+          <span class="fw-semibold text-dark">{{ promedio|floatformat:1 }}</span> / 5 ({{ total }} reseña{{ total|pluralize }})
+        </div>
+      {% endif %}
     </div>
   </div>
 </div>
 
 <div id="resenas" class="card border-0 shadow-sm rounded-4 p-4">
   <h4 class="fw-bold mb-3">Reseñas</h4>
+
+  {% if form %}
+    <div class="bg-light rounded-4 p-4 mb-4">
+      <h5 class="fw-bold mb-3">Deja tu reseña</h5>
+      <form method="post" action="{% url 'resena_crear' vendedor.pk %}">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+              <div class="form-text">{{ field.help_text }}</div>
+            {% endif %}
+            {% for error in field.errors %}
+              <div class="invalid-feedback d-block">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-success rounded-3 px-4 fw-semibold">
+          <i class="bi bi-send-fill me-1"></i> Publicar reseña
+        </button>
+      </form>
+    </div>
+  {% elif ya_reseno %}
+    <div class="alert alert-info rounded-3 small mb-4" role="alert">
+      Ya dejaste una reseña para este vendedor.
+    </div>
+  {% endif %}
+
   {% for r in resenas %}
     <div class="border-bottom pb-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-1">
         <span class="fw-bold">{{ r.user.username }}</span>
-        <span class="badge bg-warning text-dark rounded-3">{{ r.calificacion }}/5</span>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-warning text-dark rounded-3">{{ r.calificacion }}/5</span>
+          {% if r.user == user or es_admin %}
+            <form method="post" action="{% url 'resena_eliminar' r.pk %}" class="m-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-3 py-0 px-2" title="Eliminar reseña">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          {% endif %}
+        </div>
       </div>
       {% if r.comentario %}
         <p class="text-muted small mb-1">{{ r.comentario }}</p>

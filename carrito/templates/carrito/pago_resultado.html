@@ -3,7 +3,7 @@
 
 {% block contenido %}
 <div class="row justify-content-center">
-  <div class="col-md-7">
+  <div class="col-lg-8">
     <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
       <div class="text-center mb-4">
         {% if orden.estado == 'pagada' %}
@@ -27,6 +27,38 @@
             <span class="fw-semibold font-monospace">{{ orden.codigo_autorizacion }}</span>
           </div>
         {% endif %}
+      </div>
+
+      <div class="border rounded-4 overflow-hidden mb-4">
+        <div class="bg-light px-3 py-2 small fw-bold text-uppercase text-muted border-bottom">
+          {% if orden.estado == 'pagada' %}Productos comprados{% else %}Detalle de la orden{% endif %}
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 small">
+            <thead class="table-light text-muted">
+              <tr>
+                <th class="ps-3">Producto</th>
+                <th>Precio unit.</th>
+                <th>Cant.</th>
+                <th class="text-end pe-3">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in orden.detalles.all %}
+                <tr>
+                  <td class="ps-3 fw-semibold text-dark">{{ d.nombre_producto }}</td>
+                  <td>${{ d.precio_unitario }}</td>
+                  <td>{{ d.cantidad }}</td>
+                  <td class="text-end pe-3 fw-bold">${{ d.subtotal }}</td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-3">Sin ítems registrados.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="d-flex flex-wrap justify-content-center gap-2">

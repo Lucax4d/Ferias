@@ -11,6 +11,8 @@
     <span class="badge bg-success rounded-3 px-3 py-2 fs-6">{{ orden.get_estado_display }}</span>
   {% elif orden.estado == 'pendiente' %}
     <span class="badge bg-warning text-dark rounded-3 px-3 py-2 fs-6">{{ orden.get_estado_display }}</span>
+  {% elif orden.estado == 'cancelada' %}
+    <span class="badge bg-secondary rounded-3 px-3 py-2 fs-6">{{ orden.get_estado_display }}</span>
   {% else %}
     <span class="badge bg-danger rounded-3 px-3 py-2 fs-6">{{ orden.get_estado_display }}</span>
   {% endif %}
@@ -82,7 +84,19 @@
         {% if orden.estado == 'pendiente' and orden.user == user %}
           <form method="post" action="{% url 'iniciar_pago' orden.pk %}" class="m-0">
             {% csrf_token %}
-            <button class="btn btn-success rounded-3 w-100 py-2 fw-medium">Pagar con Webpay</button>
+            <button type="submit" class="btn btn-success rounded-3 w-100 py-2 fw-medium">
+              Pagar con Webpay
+            </button>
+          </form>
+        {% endif %}
+        {% if orden.estado == 'pendiente' %}
+          <form method="post" action="{% url 'orden_cancelar' orden.pk %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit"
+                    class="btn btn-outline-danger rounded-3 w-100 py-2 fw-medium"
+                    onclick="return confirm('¿Cancelar esta orden y devolver el stock?');">
+              Cancelar orden
+            </button>
           </form>
         {% endif %}
         <a class="btn btn-outline-secondary rounded-3" href="{% url 'orden_lista' %}">Volver a las órdenes</a>

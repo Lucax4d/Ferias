@@ -103,11 +103,13 @@
           <span class="fw-medium">Puestos</span>
         </a>
 
-        <a href="{% url 'producto_lista' %}"
-           class="list-group-item list-group-item-action border-0 rounded-3 d-flex align-items-center gap-3 py-2 {% if url_actual == 'producto_lista' %}active bg-success text-white{% endif %}">
-          <i class="bi bi-box-seam-fill fs-5 {% if url_actual != 'producto_lista' %}text-primary{% endif %}"></i>
-          <span class="fw-medium">Productos</span>
-        </a>
+        {% if rol_actual == 'admin' or rol_actual == 'vendedor' %}
+          <a href="{% url 'producto_lista' %}"
+             class="list-group-item list-group-item-action border-0 rounded-3 d-flex align-items-center gap-3 py-2 {% if url_actual == 'producto_lista' %}active bg-success text-white{% endif %}">
+            <i class="bi bi-box-seam-fill fs-5 {% if url_actual != 'producto_lista' %}text-primary{% endif %}"></i>
+            <span class="fw-medium">Productos</span>
+          </a>
+        {% endif %}
 
         {% if user.is_authenticated %}
           <hr class="my-2 text-muted">

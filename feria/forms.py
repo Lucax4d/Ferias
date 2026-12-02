@@ -41,4 +41,14 @@ class ResenaForm(forms.ModelForm):
     class Meta:
         model = Resena
         fields = ('calificacion', 'comentario')
-        widgets = {'comentario': forms.Textarea(attrs={'rows': 3})}
+        widgets = {
+            'calificacion': forms.Select(attrs={'class': 'form-select'}),
+            'comentario': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Cuenta cómo fue tu experiencia con el vendedor...'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = list(self.fields['calificacion'].choices)
+        if choices and choices[0][0] == '':
+            choices[0] = ('', 'Selecciona una calificación')
+            self.fields['calificacion'].choices = choices
