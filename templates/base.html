@@ -103,7 +103,7 @@
           <span class="fw-medium">Puestos</span>
         </a>
 
-        {% if rol_actual == 'admin' or rol_actual == 'vendedor' %}
+        {% if rol_actual == 'admin' or rol_actual == 'vendedor' or user.is_superuser %}
           <a href="{% url 'producto_lista' %}"
              class="list-group-item list-group-item-action border-0 rounded-3 d-flex align-items-center gap-3 py-2 {% if url_actual == 'producto_lista' %}active bg-success text-white{% endif %}">
             <i class="bi bi-box-seam-fill fs-5 {% if url_actual != 'producto_lista' %}text-primary{% endif %}"></i>

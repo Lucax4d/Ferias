@@ -188,9 +188,7 @@ def puesto_eliminar(request, pk):
 def producto_lista(request):
     """Lista de productos activos y, para quien los gestiona, los propios con alertas de poco stock."""
     propios = productos_gestionables(request.user)
-    productos = _con_relaciones(Producto.objects.filter(
-        Q(activo=True) | Q(pk__in=propios.values('pk'))
-    ))
+    productos = _con_relaciones(propios)
     umbral_stock = 5
     gestionables_ids = set(propios.values_list('pk', flat=True))
     poco_stock = [
