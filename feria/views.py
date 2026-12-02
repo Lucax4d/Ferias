@@ -119,10 +119,12 @@ def producto_detalle(request, pk):
     return render(request, 'feria/producto_detalle.html', {'producto': producto})
 
 
+@admin_o_vendedor
 def puesto_lista(request):
-    """Lista pública de puestos; los botones aparecen solo en los propios."""
-    puestos = Puesto.objects.select_related('vendedor', 'ubicacion')
-    gestionables = set(puestos_gestionables(request.user).values_list('pk', flat=True))
+    """Lista de puestos gestionables: todos para admin y solo los propios para vendedor."""
+    gestionables_qs = puestos_gestionables(request.user)
+    puestos = gestionables_qs.select_related('vendedor', 'ubicacion')
+    gestionables = set(gestionables_qs.values_list('pk', flat=True))
     return render(request, 'feria/puesto_lista.html', {
         'puestos': puestos,
         'gestionables': gestionables,
