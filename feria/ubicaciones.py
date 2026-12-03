@@ -1,6 +1,5 @@
 """Vistas del CRUD de ubicaciones, solo para el administrador."""
 
-from django import forms
 from django.contrib import messages
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
@@ -9,14 +8,8 @@ from usuarios.decorators import solo_admin
 from usuarios.models import Perfil
 from usuarios.roles import rol_de
 
+from .forms import UbicacionForm
 from .models import Ubicacion
-
-
-class UbicacionForm(forms.ModelForm):
-    """Formulario de ubicaciones."""
-    class Meta:
-        model = Ubicacion
-        fields = ('nombre', 'direccion', 'imagen')
 
 
 def ubicacion_lista(request):

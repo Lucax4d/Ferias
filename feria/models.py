@@ -8,9 +8,6 @@ from django.db.models import Max
 
 
 class Ubicacion(models.Model):
-    class Meta:
-        verbose_name = "Ubicación"
-        verbose_name_plural = "Ubicaciones"
 
     """Lugar físico donde se realiza una feria."""
     nombre = models.CharField(max_length=100)
@@ -19,12 +16,13 @@ class Ubicacion(models.Model):
 
     def __str__(self):
         return self.nombre
+    
+    class Meta:
+        verbose_name = "Ubicación"
+        verbose_name_plural = "Ubicaciones"
 
 
 class Vendedor(models.Model):
-    class Meta:
-        verbose_name = "Vendedor"
-        verbose_name_plural = "Vendedores"
 
     """Datos comerciales de un usuario que vende en la feria."""
     user = models.OneToOneField(
@@ -37,6 +35,9 @@ class Vendedor(models.Model):
     def __str__(self):
         return self.nombre_comercial
 
+    class Meta:
+        verbose_name = "Vendedor"
+        verbose_name_plural = "Vendedores"
 
 class Puesto(models.Model):
 
@@ -72,9 +73,6 @@ class Puesto(models.Model):
 
 
 class Producto(models.Model):
-    class Meta:
-        verbose_name = "Producto"
-        verbose_name_plural = "Productos"
 
     """Producto a la venta: categoría, unidad, precio, oferta, stock e imagen."""
     UNIDAD = 'un'
@@ -101,6 +99,10 @@ class Producto(models.Model):
     descripcion = models.TextField(blank=True)
     # Imagen de portada opcional (requiere la librería Pillow)
     portada = models.ImageField(upload_to="portadas/productos/", blank=True, null=True)
+
+    class Meta:
+        verbose_name = "Producto"
+        verbose_name_plural = "Productos"
 
     @property
     def en_oferta(self):

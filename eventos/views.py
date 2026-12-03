@@ -19,15 +19,23 @@ def evento_lista(request):
     eventos = Evento.objects.select_related('ubicacion').annotate(
         total=Count('asistencias')
     ).order_by('fecha')
-    asistire = set()
+
+    es_admin = rol_de(request.user) == Perfil.ADMIN
+    asistencias_ids = set()
     if request.user.is_authenticated:
-        asistire = set(
+        asistencias_ids = set(
             Asistencia.objects.filter(user=request.user).values_list('evento_id', flat=True)
         )
+
+    gestionables = {ev.pk for ev in eventos} if es_admin else set()
+
     return render(request, 'eventos/evento_lista.html', {
         'eventos': eventos,
-        'asistire': asistire,
-        'es_admin': rol_de(request.user) == Perfil.ADMIN,
+        'asistire': asistencias_ids,
+        'asistencias_ids': asistencias_ids,
+        'gestionables': gestionables,
+        'puede_crear': es_admin,
+        'es_admin': es_admin,
     })
 
 
@@ -77,7 +85,8 @@ def asistir(request, pk):
     """Inscribe al usuario en un evento sin duplicar."""
     evento = get_object_or_404(Evento, pk=pk)
     Asistencia.objects.get_or_create(evento=evento, user=request.user)
-    messages.success(request, f'Quedaste inscrito en {evento.nombre}.')
+    nombre_evento = getattr(evento, 'titulo', None) or getattr(evento, 'nombre', 'el evento')
+    messages.success(request, f'Quedaste inscrito en {nombre_evento}.')
     return redirect('evento_lista')
 
 

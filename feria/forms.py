@@ -2,7 +2,7 @@
 
 from django import forms
 
-from .models import Producto, Puesto, Resena
+from .models import Producto, Puesto, Resena, Ubicacion
 from .permisos import puestos_gestionables
 
 
@@ -52,3 +52,20 @@ class ResenaForm(forms.ModelForm):
         if choices and choices[0][0] == '':
             choices[0] = ('', 'Selecciona una calificación')
             self.fields['calificacion'].choices = choices
+
+
+class UbicacionForm(forms.ModelForm):
+    """Formulario de ubicaciones."""
+    class Meta:
+        model = Ubicacion
+        fields = ('nombre', 'direccion', 'imagen')
+
+
+from .models import Ubicacion
+
+
+class UbicacionForm(forms.ModelForm):
+    """Formulario de ubicaciones."""
+    class Meta:
+        model = Ubicacion
+        fields = ('nombre', 'direccion', 'imagen')

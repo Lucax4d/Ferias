@@ -5,9 +5,6 @@ from django.db import models
 
 
 class RegistroAuditoria(models.Model):
-    class Meta:
-        verbose_name = "Registro de auditoría"
-        verbose_name_plural = "Registros de auditoría"
 
     """Guarda cada movimiento relevante realizado en la plataforma."""
 
@@ -39,6 +36,8 @@ class RegistroAuditoria(models.Model):
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "Registro de auditoría"
+        verbose_name_plural = "Registros de auditoría"
         ordering = ['-creado']
 
     def __str__(self):

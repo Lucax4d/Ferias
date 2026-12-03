@@ -4,9 +4,6 @@ from django.conf import settings
 from django.db import models
 
 class Perfil(models.Model):
-    class Meta:
-        verbose_name = "Perfil"
-        verbose_name_plural = "Perfiles"
 
     """Perfil de un usuario: su rol y su foto."""
     ADMIN = "admin"
@@ -25,6 +22,10 @@ class Perfil(models.Model):
 
     def __str__(self):
         return f"{self.user.username} ({self.get_rol_display()})"
+    
+    class Meta:
+        verbose_name = "Perfil"
+        verbose_name_plural = "Perfiles"
     
     @property
     def es_admin(self):

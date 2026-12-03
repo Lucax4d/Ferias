@@ -7,9 +7,6 @@ from feria.models import Ubicacion
 
 
 class Evento(models.Model):
-    class Meta:
-        verbose_name = "Evento"
-        verbose_name_plural = "Eventos"
 
     """Evento de la feria con tipo, fecha, ubicación e imagen."""
     FERIA = 'feria'
@@ -33,12 +30,13 @@ class Evento(models.Model):
 
     def __str__(self):
         return self.nombre
+    
+    class Meta:
+        verbose_name = "Evento"
+        verbose_name_plural = "Eventos"
 
 
 class Asistencia(models.Model):
-    class Meta:
-        verbose_name = "Asistencia"
-        verbose_name_plural = "Asistencias"
 
     """Inscripción de un usuario a un evento; no se puede repetir."""
     evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name='asistencias')
@@ -46,6 +44,8 @@ class Asistencia(models.Model):
     creada = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "Asistencia"
+        verbose_name_plural = "Asistencias"
         constraints = [
             models.UniqueConstraint(fields=['evento', 'user'], name='una_asistencia_por_usuario')
         ]

@@ -1,0 +1,19 @@
+
+/* Estilos de tabla de órdenes */
+.ordenes-tabla thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.ordenes-tabla tbody tr.estado-pendiente {
+  background-color: #fffdf7;
+}
+.ordenes-tabla tbody tr.estado-pagada {
+  background-color: #f7fcf9;
+}
+.ordenes-tabla tbody tr.estado-rechazada {
+  background-color: #fef8f8;
+}
+.ordenes-tabla tbody tr.estado-cancelada {
+  background-color: #f8fafc;
+}
